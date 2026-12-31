@@ -7,7 +7,9 @@ const Header = ({
   totalCredits,
   onExport,
   onImport,
-  onClear
+  onClear,
+  layout = 'vertical',
+  onLayoutChange = () => {}
 }) => {
   return (
     <header className="header glass">
@@ -29,6 +31,38 @@ const Header = ({
                 <option key={sp} value={sp}>{sp}</option>
               ))}
             </select>
+          </div>
+          <div className="layout-toggle glass" role="group" aria-label="Orientación del pensum">
+            <button
+              type="button"
+              className={`layout-toggle-btn ${layout === 'horizontal' ? 'active' : ''}`}
+              onClick={() => onLayoutChange('horizontal')}
+              title="Vista horizontal (izquierda a derecha)"
+              aria-label="Vista horizontal"
+              aria-pressed={layout === 'horizontal'}
+              data-testid="layout-horizontal-btn"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="3" width="5" height="18" rx="1" />
+                <rect x="10" y="3" width="5" height="18" rx="1" />
+                <rect x="17" y="3" width="4" height="18" rx="1" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              className={`layout-toggle-btn ${layout === 'vertical' ? 'active' : ''}`}
+              onClick={() => onLayoutChange('vertical')}
+              title="Vista vertical (arriba a abajo)"
+              aria-label="Vista vertical"
+              aria-pressed={layout === 'vertical'}
+              data-testid="layout-vertical-btn"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="3" width="18" height="5" rx="1" />
+                <rect x="3" y="10" width="18" height="5" rx="1" />
+                <rect x="3" y="17" width="18" height="4" rx="1" />
+              </svg>
+            </button>
           </div>
           <div className="action-group">
             <button className="action-btn-mini glass" onClick={onExport} title="Exportar Progreso" aria-label="Exportar Progreso">

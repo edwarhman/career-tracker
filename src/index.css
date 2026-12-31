@@ -147,6 +147,40 @@ body {
   gap: 0.5rem;
 }
 
+.layout-toggle {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 9999px;
+  gap: 2px;
+  background: rgba(15, 23, 42, 0.6);
+}
+
+.layout-toggle-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 32px;
+  border-radius: 9999px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.layout-toggle-btn:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.layout-toggle-btn.active {
+  background: var(--color-available);
+  color: #fff;
+  box-shadow: 0 2px 10px rgba(59, 130, 246, 0.45);
+}
+
 .action-btn-mini {
   display: flex;
   align-items: center;
@@ -650,4 +684,107 @@ body {
 
 .shake {
   animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+}
+
+/* Vertical Layout (Semesters Top-to-Bottom) */
+.board-wrapper.layout-vertical {
+  align-items: stretch;
+}
+
+.board-wrapper.layout-vertical .board-container {
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 1.75rem 2rem 3rem;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.3) transparent;
+}
+
+.board-wrapper.layout-vertical .board-container::-webkit-scrollbar {
+  display: block;
+  width: 8px;
+}
+
+.board-wrapper.layout-vertical .board-container::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.board-wrapper.layout-vertical .board-container::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.25);
+  border-radius: 10px;
+}
+
+.board-wrapper.layout-vertical .board-container::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.45);
+}
+
+.board-wrapper.layout-vertical .semesters-grid {
+  flex-direction: column;
+  gap: 1.5rem;
+  height: auto;
+  min-width: 0;
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.board-wrapper.layout-vertical .basic-cycle-group,
+.board-wrapper.layout-vertical .specialty-group {
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1rem 1.25rem;
+}
+
+.board-wrapper.layout-vertical .semester-col {
+  width: 100%;
+  height: auto;
+  padding: 0.5rem 0.25rem;
+  gap: 0.85rem;
+}
+
+.board-wrapper.layout-vertical .semester-header {
+  align-items: center;
+  padding: 0 0.25rem 0.6rem;
+}
+
+.board-wrapper.layout-vertical .semester-title-group {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.board-wrapper.layout-vertical .semester-subjects {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 0.85rem;
+  overflow: visible;
+  padding-right: 0;
+  padding-bottom: 0;
+}
+
+.board-wrapper.layout-vertical .subject-card {
+  padding: 0.65rem 1rem;
+}
+
+.board-wrapper.layout-vertical .subject-card:hover {
+  z-index: 25;
+}
+
+@media (max-width: 900px) {
+  .header {
+    padding: 0.85rem 1rem;
+  }
+
+  .header-content {
+    flex-wrap: wrap;
+    gap: 0.85rem;
+  }
+
+  .controls-area {
+    flex-wrap: wrap;
+    gap: 0.85rem;
+  }
+
+  .board-wrapper.layout-vertical .board-container {
+    padding: 1rem 1rem 2rem;
+  }
 }

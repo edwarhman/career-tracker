@@ -16,6 +16,10 @@ function App() {
     const saved = localStorage.getItem('chosen_electives');
     return saved ? JSON.parse(saved) : {};
   });
+  const [layout, setLayout] = useState(() => {
+    const saved = localStorage.getItem('board_layout');
+    return saved === 'horizontal' ? 'horizontal' : 'vertical';
+  });
   const scrollRef = useRef(null);
 
   // Calculate total credits
@@ -143,6 +147,10 @@ function App() {
   useEffect(() => {
     localStorage.setItem('chosen_electives', JSON.stringify(chosenElectives));
   }, [chosenElectives]);
+
+  useEffect(() => {
+    localStorage.setItem('board_layout', layout);
+  }, [layout]);
 
   const handleElectiveChoice = (code, value) => {
     setChosenElectives(prev => ({ ...prev, [code]: value }));
@@ -274,10 +282,14 @@ function App() {
         onExport={exportData}
         onImport={importData}
         onClear={clearData}
+        layout={layout}
+        onLayoutChange={setLayout}
       />
 
-      <div className="board-wrapper">
-        <SliderButton direction="left" onClick={() => scrollBoard('left')} />
+      <div className={`board-wrapper layout-${layout}`} data-testid="board-wrapper">
+        {layout === 'horizontal' && (
+          <SliderButton direction="left" onClick={() => scrollBoard('left')} />
+        )}
 
         <main className="board-container" ref={scrollRef}>
           <div className="semesters-grid">
@@ -290,7 +302,9 @@ function App() {
           </div>
         </main>
         
-        <SliderButton direction="right" onClick={() => scrollBoard('right')} />
+        {layout === 'horizontal' && (
+          <SliderButton direction="right" onClick={() => scrollBoard('right')} />
+        )}
       </div>
     </div>
   );

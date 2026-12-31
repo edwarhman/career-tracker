@@ -1,8 +1,11 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import App from './App';
-import { expect, test, describe } from 'vitest';
+import { expect, test, describe, beforeEach } from 'vitest';
 
 describe('App Dashboard Component', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
   test('renders header and initial state correctly', () => {
     render(<App />);
     expect(screen.getByText(/Career Tracker/i)).toBeInTheDocument();
@@ -64,5 +67,35 @@ describe('App Dashboard Component', () => {
     expect(screen.getByText('Diseño de Equipo Electrónico')).toBeInTheDocument();
     // And the power systems one is gone
     expect(screen.queryByText('Sistemas de Potencia II')).not.toBeInTheDocument();
+  });
+
+  test('uses vertical layout by default, switches to horizontal, and persists preference', () => {
+    render(<App />);
+
+    const boardWrapper = screen.getByTestId('board-wrapper');
+    expect(boardWrapper).toHaveClass('layout-vertical');
+    expect(screen.queryByTestId('slider-left')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('slider-right')).not.toBeInTheDocument();
+
+    // Switch to horizontal layout
+    fireEvent.click(screen.getByTestId('layout-horizontal-btn'));
+    expect(boardWrapper).toHaveClass('layout-horizontal');
+    expect(screen.getByTestId('slider-left')).toBeInTheDocument();
+    expect(screen.getByTestId('slider-right')).toBeInTheDocument();
+    expect(localStorage.getItem('board_layout')).toBe('horizontal');
+
+    // Switch back to vertical layout
+    fireEvent.click(screen.getByTestId('layout-vertical-btn'));
+    expect(boardWrapper).toHaveClass('layout-vertical');
+    expect(screen.queryByTestId('slider-left')).not.toBeInTheDocument();
+    expect(localStorage.getItem('board_layout')).toBe('vertical');
+  });
+
+  test('restores horizontal layout from localStorage on load', () => {
+    localStorage.setItem('board_layout', 'horizontal');
+    render(<App />);
+
+    expect(screen.getByTestId('board-wrapper')).toHaveClass('layout-horizontal');
+    expect(screen.getByTestId('slider-left')).toBeInTheDocument();
   });
 });

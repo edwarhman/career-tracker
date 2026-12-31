@@ -64,4 +64,32 @@ describe('Header Component', () => {
     expect(handleChange).toHaveBeenCalledWith('Option 3');
     expect(handleChange).toHaveBeenCalledTimes(1);
   });
+
+  test('calls onLayoutChange when switching between horizontal and vertical layouts', () => {
+    const handleLayoutChange = vi.fn();
+    render(
+      <Header
+        specialtiesList={mockSpecialties}
+        selectedSpecialty="Option 1"
+        onSpecialtyChange={() => {}}
+        totalCredits={0}
+        onExport={() => {}}
+        onImport={() => {}}
+        layout="horizontal"
+        onLayoutChange={handleLayoutChange}
+      />
+    );
+
+    const horizontalBtn = screen.getByTestId('layout-horizontal-btn');
+    const verticalBtn = screen.getByTestId('layout-vertical-btn');
+
+    expect(horizontalBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(verticalBtn).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(verticalBtn);
+    expect(handleLayoutChange).toHaveBeenCalledWith('vertical');
+
+    fireEvent.click(horizontalBtn);
+    expect(handleLayoutChange).toHaveBeenCalledWith('horizontal');
+  });
 });
