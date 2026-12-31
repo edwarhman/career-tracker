@@ -25,6 +25,7 @@ function App() {
   });
   const [isTranscriptModalOpen, setIsTranscriptModalOpen] = useState(false);
   const [transcriptProgress, setTranscriptProgress] = useState(null);
+  const [transcriptModalError, setTranscriptModalError] = useState('');
   const [transcriptNotice, setTranscriptNotice] = useState(null);
   const isImportingTranscript = Boolean(transcriptProgress);
   const scrollRef = useRef(null);
@@ -211,10 +212,21 @@ function App() {
     event.target.value = '';
   };
 
+  const openTranscriptModal = () => {
+    setTranscriptModalError('');
+    setIsTranscriptModalOpen(true);
+  };
+
+  const closeTranscriptModal = () => {
+    if (isImportingTranscript) return;
+    setTranscriptModalError('');
+    setIsTranscriptModalOpen(false);
+  };
+
   const importTranscript = async (file) => {
     if (!file) return;
 
-    setIsTranscriptModalOpen(false);
+    setTranscriptModalError('');
     setTranscriptNotice(null);
     setTranscriptProgress({
       message: `Leyendo archivo "${file.name}"...`,
@@ -263,13 +275,12 @@ function App() {
         message: `Kardex analizado — ${summaryParts.join(' · ')}.`,
         details,
       });
+      setIsTranscriptModalOpen(false);
     } catch (err) {
-      setTranscriptNotice({
-        type: 'error',
-        message:
-          err?.message ||
-          'No se pudo analizar el archivo PDF. Verifica que sea un kardex UCV válido.',
-      });
+      setTranscriptModalError(
+        err?.message ||
+          'No se pudo analizar el archivo PDF. Verifica que sea un kardex UCV válido.'
+      );
     } finally {
       setTranscriptProgress(null);
     }
@@ -357,7 +368,7 @@ function App() {
         totalCredits={totalCredits}
         onExport={exportData}
         onImport={importData}
-        onOpenTranscriptModal={() => setIsTranscriptModalOpen(true)}
+        onOpenTranscriptModal={openTranscriptModal}
         isImportingTranscript={isImportingTranscript}
         onClear={clearData}
         layout={layout}
@@ -366,37 +377,13 @@ function App() {
 
       <TranscriptUploadModal
         isOpen={isTranscriptModalOpen}
-        onClose={() => setIsTranscriptModalOpen(false)}
+        onClose={closeTranscriptModal}
         onFileSelect={importTranscript}
+        progress={transcriptProgress}
+        externalError={transcriptModalError}
       />
 
-      {transcriptProgress && (
-        <div
-          className="transcript-banner glass loading"
-          role="status"
-          aria-live="polite"
-          data-testid="transcript-progress"
-        >
-          <div className="transcript-progress-row">
-            <span className="transcript-spinner" aria-hidden="true" />
-            <div className="transcript-banner-content">
-              <span>{transcriptProgress.message}</span>
-              {transcriptProgress.detail && (
-                <small className="transcript-banner-details">{transcriptProgress.detail}</small>
-              )}
-            </div>
-            <span className="transcript-progress-percent">{transcriptProgress.percent}%</span>
-          </div>
-          <div className="transcript-progress-track" aria-hidden="true">
-            <div
-              className="transcript-progress-fill"
-              style={{ width: `${transcriptProgress.percent}%` }}
-            />
-          </div>
-        </div>
-      )}
-
-      {transcriptNotice && !transcriptProgress && (
+      {transcriptNotice && (
         <div
           className={`transcript-banner glass ${transcriptNotice.type}`}
           role="status"

@@ -148,7 +148,7 @@ describe('App Dashboard Component', () => {
     expect(screen.getByTestId('subject-card-0252')).toHaveTextContent(/Disponible/i);
   });
 
-  test('shows descriptive loading progress outside the upload button while parsing PDF', async () => {
+  test('shows descriptive loading progress inside the modal while parsing PDF and closes on completion', async () => {
     let resolveExtraction;
     extractTextFromPdfFile.mockImplementationOnce((_file, onProgress) => {
       onProgress?.({
@@ -169,10 +169,12 @@ describe('App Dashboard Component', () => {
     const pdfFile = new File(['pdf'], 'kardex.pdf', { type: 'application/pdf' });
     fireEvent.drop(dropzone, { dataTransfer: { files: [pdfFile] } });
 
-    expect(screen.queryByTestId('transcript-modal')).not.toBeInTheDocument();
-    const progressBanner = await screen.findByTestId('transcript-progress');
-    expect(progressBanner).toHaveTextContent('Extrayendo texto de la página 2 de 4...');
-    expect(progressBanner).toHaveTextContent('53%');
+    // Modal stays open displaying progress inside it
+    const modal = screen.getByTestId('transcript-modal');
+    const progressPanel = await screen.findByTestId('transcript-progress');
+    expect(modal).toContainElement(progressPanel);
+    expect(progressPanel).toHaveTextContent('Extrayendo texto de la página 2 de 4...');
+    expect(progressPanel).toHaveTextContent('53%');
 
     // Button keeps its original label (not "Analizando...")
     expect(screen.getByTestId('transcript-upload-btn')).toHaveTextContent('Subir Kardex');
@@ -185,6 +187,7 @@ describe('App Dashboard Component', () => {
     `);
 
     await waitFor(() => {
+      expect(screen.queryByTestId('transcript-modal')).not.toBeInTheDocument();
       expect(screen.queryByTestId('transcript-progress')).not.toBeInTheDocument();
       expect(screen.getByTestId('transcript-banner')).toHaveTextContent(/Kardex analizado/i);
     });

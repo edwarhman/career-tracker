@@ -65,4 +65,49 @@ describe('TranscriptUploadModal Component', () => {
     expect(handleFileSelect).not.toHaveBeenCalled();
     expect(screen.getByTestId('transcript-modal-error')).toHaveTextContent(/PDF/i);
   });
+
+  test('renders descriptive loading progress inside the modal and prevents closing while processing', () => {
+    const handleClose = vi.fn();
+    render(
+      <TranscriptUploadModal
+        isOpen={true}
+        onClose={handleClose}
+        onFileSelect={() => {}}
+        progress={{
+          message: 'Extrayendo texto de la página 2 de 4...',
+          detail: 'Procesando kardex.pdf',
+          percent: 53,
+        }}
+      />
+    );
+
+    expect(screen.getByText(/Procesando Kardex UCV/i)).toBeInTheDocument();
+    expect(screen.queryByTestId('transcript-dropzone')).not.toBeInTheDocument();
+
+    const progressPanel = screen.getByTestId('transcript-progress');
+    expect(progressPanel).toHaveTextContent('Extrayendo texto de la página 2 de 4...');
+    expect(progressPanel).toHaveTextContent('Procesando kardex.pdf');
+    expect(progressPanel).toHaveTextContent('53%');
+
+    // Close controls are blocked while processing
+    expect(screen.getByTestId('transcript-modal-close')).toBeDisabled();
+    fireEvent.click(screen.getByTestId('transcript-modal-backdrop'));
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(handleClose).not.toHaveBeenCalled();
+  });
+
+  test('displays external parsing error inside the modal', () => {
+    render(
+      <TranscriptUploadModal
+        isOpen={true}
+        onClose={() => {}}
+        onFileSelect={() => {}}
+        externalError="No se reconocieron materias de un kardex."
+      />
+    );
+
+    expect(screen.getByTestId('transcript-modal-error')).toHaveTextContent(
+      /No se reconocieron materias de un kardex/i
+    );
+  });
 });
