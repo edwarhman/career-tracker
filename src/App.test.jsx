@@ -1,6 +1,11 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import App from './App';
-import { expect, test, describe, beforeEach } from 'vitest';
+import { expect, test, describe, beforeEach, vi } from 'vitest';
+import { extractTextFromPdfFile } from './utils/pdfExtractor';
+
+vi.mock('./utils/pdfExtractor', () => ({
+  extractTextFromPdfFile: vi.fn(),
+}));
 
 describe('App Dashboard Component', () => {
   beforeEach(() => {
@@ -97,5 +102,83 @@ describe('App Dashboard Component', () => {
 
     expect(screen.getByTestId('board-wrapper')).toHaveClass('layout-horizontal');
     expect(screen.getByTestId('slider-left')).toBeInTheDocument();
+  });
+
+  test('uploads a transcript PDF and deterministically fills specialty, subjects, electives, and credits', async () => {
+    extractTextFromPdfFile.mockResolvedValueOnce(`
+      CARRERA : ELECTRICA (ELECTRONICA) CONDICION ACADEMICA: REGULAR
+      PERIODO 2020-1 #1-2020
+      080000251 CALCULO I 1 5 15 FINAL
+      080000331 FISICA GENERAL I 1 5 12 FINAL
+      080000101 INGLES I 1 3 18 FINAL
+      080000183 LENGUA Y COMUNICACION 1 2 05 FINAL
+      A S I G N A T U R A S E N C U R S O
+      080000252 CALCULO II 1 5
+    `);
+
+    render(<App />);
+
+    const input = screen.getByTestId('transcript-file-input');
+    const pdfFile = new File(['pdf'], '25795480.pdf', { type: 'application/pdf' });
+    fireEvent.change(input, { target: { files: [pdfFile] } });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('transcript-banner')).toHaveTextContent(/Expediente analizado/i);
+    });
+
+    // Specialty switched to Electrónica y Control
+    expect(screen.getByLabelText(/Especialidad/i).value).toBe('Electrónica y Control');
+
+    // Total credits: Cálculo I (5) + Física General I (5) + Inglés I (3) = 13 U.C.
+    expect(screen.getByTestId('stats-card')).toHaveTextContent('13 U.C.');
+
+    // Approved cards and elective title populated
+    expect(screen.getByTestId('subject-card-0251')).toHaveTextContent(/Aprobada/i);
+    expect(screen.getByTestId('subject-card-0331')).toHaveTextContent(/Aprobada/i);
+    expect(screen.getByTestId('subject-card-ELH1')).toHaveTextContent(/Inglés I/i);
+    expect(screen.getByTestId('subject-card-ELH1')).toHaveTextContent(/Aprobada/i);
+
+    // Failed and in-progress courses are not approved
+    expect(screen.getByTestId('subject-card-0183')).not.toHaveTextContent(/Aprobada/i);
+    expect(screen.getByTestId('subject-card-0252')).toHaveTextContent(/Disponible/i);
+  });
+
+  test('shows descriptive loading progress outside the upload button while parsing PDF', async () => {
+    let resolveExtraction;
+    extractTextFromPdfFile.mockImplementationOnce((_file, onProgress) => {
+      onProgress?.({
+        stage: 'extracting',
+        message: 'Extrayendo texto de la página 2 de 4...',
+        percent: 53,
+      });
+      return new Promise((resolve) => {
+        resolveExtraction = resolve;
+      });
+    });
+
+    render(<App />);
+
+    const input = screen.getByTestId('transcript-file-input');
+    const pdfFile = new File(['pdf'], 'expediente.pdf', { type: 'application/pdf' });
+    fireEvent.change(input, { target: { files: [pdfFile] } });
+
+    const progressBanner = await screen.findByTestId('transcript-progress');
+    expect(progressBanner).toHaveTextContent('Extrayendo texto de la página 2 de 4...');
+    expect(progressBanner).toHaveTextContent('53%');
+
+    // Button keeps its original label (not "Analizando...")
+    expect(screen.getByTestId('transcript-upload-btn')).toHaveTextContent('Subir Expediente');
+    expect(screen.getByTestId('transcript-upload-btn')).not.toHaveTextContent(/Analizando/i);
+
+    resolveExtraction(`
+      CARRERA : ELECTRICA (POTENCIA)
+      PERIODO 2020-1 #1-2020
+      080000251 CALCULO I 1 5 15 FINAL
+    `);
+
+    await waitFor(() => {
+      expect(screen.queryByTestId('transcript-progress')).not.toBeInTheDocument();
+      expect(screen.getByTestId('transcript-banner')).toHaveTextContent(/Expediente analizado/i);
+    });
   });
 });

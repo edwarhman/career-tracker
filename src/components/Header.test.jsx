@@ -92,4 +92,44 @@ describe('Header Component', () => {
     fireEvent.click(horizontalBtn);
     expect(handleLayoutChange).toHaveBeenCalledWith('horizontal');
   });
+
+  test('renders transcript PDF upload button and handles file selection', () => {
+    const handleTranscriptImport = vi.fn();
+    render(
+      <Header
+        specialtiesList={mockSpecialties}
+        selectedSpecialty="Option 1"
+        onSpecialtyChange={() => {}}
+        totalCredits={0}
+        onExport={() => {}}
+        onImport={() => {}}
+        onImportTranscript={handleTranscriptImport}
+      />
+    );
+
+    expect(screen.getByText(/Subir Expediente/i)).toBeInTheDocument();
+    const input = screen.getByTestId('transcript-file-input');
+    const pdfFile = new File(['dummy pdf'], 'expediente.pdf', { type: 'application/pdf' });
+
+    fireEvent.change(input, { target: { files: [pdfFile] } });
+    expect(handleTranscriptImport).toHaveBeenCalledTimes(1);
+  });
+
+  test('keeps "Subir Expediente" button label unchanged while importing', () => {
+    render(
+      <Header
+        specialtiesList={mockSpecialties}
+        selectedSpecialty="Option 1"
+        onSpecialtyChange={() => {}}
+        totalCredits={0}
+        onExport={() => {}}
+        onImport={() => {}}
+        isImportingTranscript={true}
+      />
+    );
+
+    expect(screen.getByText(/Subir Expediente/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Analizando/i)).not.toBeInTheDocument();
+    expect(screen.getByTestId('transcript-file-input')).toBeDisabled();
+  });
 });

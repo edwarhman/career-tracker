@@ -7,6 +7,7 @@ const SubjectCard = ({
   missing = [], 
   chosenElectiveName,
   chosenElectiveCode,
+  chosenElectiveUc,
   onElectiveChange,
   electiveOptions,
   onClick 
@@ -26,6 +27,11 @@ const SubjectCard = ({
 
   const isElectiveSlot = electiveOptions && electiveOptions.length > 0;
   const displayTitle = (isElectiveSlot && chosenElectiveName) ? chosenElectiveName : subject.name;
+  const displayUc = (isElectiveSlot && chosenElectiveUc) ? chosenElectiveUc : subject.uc;
+  const hasExternalChosenElective =
+    isElectiveSlot &&
+    Boolean(chosenElectiveCode) &&
+    !electiveOptions.some(opt => opt.code === chosenElectiveCode);
 
   const handleClick = () => {
     if (!approved && !available) {
@@ -44,7 +50,7 @@ const SubjectCard = ({
     >
       <div className="subject-header">
         <span className="subject-code">{subject.code.replace('ELE_', '')}</span>
-        <span className="subject-uc">{subject.uc} u.c</span>
+        <span className="subject-uc">{displayUc} u.c</span>
       </div>
       <h3 className="subject-name">{displayTitle}</h3>
       
@@ -58,6 +64,9 @@ const SubjectCard = ({
             onClick={(e) => e.stopPropagation()}
           >
             <option value="" disabled>Seleccionar Electiva...</option>
+            {hasExternalChosenElective && (
+              <option value={chosenElectiveCode}>{chosenElectiveName || chosenElectiveCode}</option>
+            )}
             {electiveOptions.map((opt) => (
               <option key={opt.code} value={opt.code}>{opt.name}</option>
             ))}

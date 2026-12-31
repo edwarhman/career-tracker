@@ -7,6 +7,8 @@ const Header = ({
   totalCredits,
   onExport,
   onImport,
+  onImportTranscript = () => {},
+  isImportingTranscript = false,
   onClear,
   layout = 'vertical',
   onLayoutChange = () => {}
@@ -32,6 +34,28 @@ const Header = ({
               ))}
             </select>
           </div>
+          <label
+            className={`transcript-upload-btn glass ${isImportingTranscript ? 'loading' : ''}`}
+            title="Subir copia del expediente UCV en PDF"
+            aria-label="Subir expediente PDF"
+            data-testid="transcript-upload-btn"
+          >
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <path d="M12 18v-6" />
+              <polyline points="9 15 12 12 15 15" />
+            </svg>
+            <span>Subir Expediente</span>
+            <input
+              type="file"
+              accept=".pdf,application/pdf"
+              onChange={onImportTranscript}
+              disabled={isImportingTranscript}
+              data-testid="transcript-file-input"
+              hidden
+            />
+          </label>
           <div className="layout-toggle glass" role="group" aria-label="Orientación del pensum">
             <button
               type="button"

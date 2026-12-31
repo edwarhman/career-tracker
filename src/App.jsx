@@ -3,6 +3,8 @@ import { pensum, specialtiesList, electiveOptions } from './data/pensum';
 import SubjectCard from './components/SubjectCard';
 import Header from './components/Header';
 import SliderButton from './components/SliderButton';
+import { extractTextFromPdfFile } from './utils/pdfExtractor';
+import { parseAndMapTranscript, findElectiveDetails } from './utils/transcriptParser';
 
 function App() {
   const [selectedSpecialty, setSelectedSpecialty] = useState(() => {
@@ -20,6 +22,9 @@ function App() {
     const saved = localStorage.getItem('board_layout');
     return saved === 'horizontal' ? 'horizontal' : 'vertical';
   });
+  const [transcriptProgress, setTranscriptProgress] = useState(null);
+  const [transcriptNotice, setTranscriptNotice] = useState(null);
+  const isImportingTranscript = Boolean(transcriptProgress);
   const scrollRef = useRef(null);
 
   // Calculate total credits
@@ -27,10 +32,14 @@ function App() {
     let uc = 0;
     approvedSubjects.forEach(code => {
       const subject = pensum.find(s => s.code === code);
-      if (subject) uc += subject.uc;
+      if (subject) {
+        const chosenCode = chosenElectives[code];
+        const chosenObj = chosenCode ? findElectiveDetails(chosenCode) : null;
+        uc += chosenObj?.uc ?? subject.uc;
+      }
     });
     return uc;
-  }, [approvedSubjects]);
+  }, [approvedSubjects, chosenElectives]);
 
   const isApproved = (code) => {
     if (approvedSubjects.includes(code)) return true;
@@ -200,6 +209,71 @@ function App() {
     event.target.value = '';
   };
 
+  const importTranscript = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setTranscriptNotice(null);
+    setTranscriptProgress({
+      message: `Leyendo archivo "${file.name}"...`,
+      detail: 'Preparando lectura del expediente en PDF',
+      percent: 10,
+    });
+
+    try {
+      const text = await extractTextFromPdfFile(file, (step) => {
+        setTranscriptProgress({
+          message: step.message,
+          detail: `Procesando ${file.name}`,
+          percent: step.percent ?? 30,
+        });
+      });
+
+      setTranscriptProgress({
+        message: 'Analizando materias aprobadas, electivas y especialidad...',
+        detail: `Mapeando códigos del expediente con el pensum UCV`,
+        percent: 90,
+      });
+
+      const result = parseAndMapTranscript(text, selectedSpecialty);
+
+      setSelectedSpecialty(result.selectedSpecialty);
+      setChosenElectives(result.chosenElectives);
+      setApprovedSubjects(result.approvedSubjects);
+
+      const summaryParts = [
+        `Especialidad: ${result.selectedSpecialty}`,
+        `${result.approvedCount} materias aprobadas (${result.totalCredits} U.C.)`,
+      ];
+      if (result.inProgressCount > 0) {
+        summaryParts.push(`${result.inProgressCount} en curso`);
+      }
+
+      const details =
+        result.unmatchedCourses.length > 0
+          ? `Materias no mapeadas en el pensum: ${result.unmatchedCourses
+              .map((c) => `${c.code} (${c.name})`)
+              .join(', ')}`
+          : null;
+
+      setTranscriptNotice({
+        type: 'success',
+        message: `Expediente analizado — ${summaryParts.join(' · ')}.`,
+        details,
+      });
+    } catch (err) {
+      setTranscriptNotice({
+        type: 'error',
+        message:
+          err?.message ||
+          'No se pudo analizar el archivo PDF. Verifica que sea una copia de expediente UCV válida.',
+      });
+    } finally {
+      setTranscriptProgress(null);
+      event.target.value = '';
+    }
+  };
+
   // Group subjects by Semester (1 to 10)
   const semesters = Array.from({ length: 10 }, (_, i) => i + 1);
 
@@ -250,7 +324,7 @@ function App() {
                             isTechnical ? techOptions : null;
 
             const chosenCode = chosenElectives[subject.code];
-            const chosenElectiveObj = options?.find(opt => opt.code === chosenCode);
+            const chosenElectiveObj = findElectiveDetails(chosenCode, options);
 
             return (
               <SubjectCard 
@@ -261,6 +335,7 @@ function App() {
                 missing={missing}
                 chosenElectiveName={chosenElectiveObj?.name}
                 chosenElectiveCode={chosenCode}
+                chosenElectiveUc={chosenElectiveObj?.uc}
                 onElectiveChange={(val) => handleElectiveChoice(subject.code, val)}
                 electiveOptions={options && options.length > 0 ? options : null}
                 onClick={toggleSubject} 
@@ -281,10 +356,61 @@ function App() {
         totalCredits={totalCredits}
         onExport={exportData}
         onImport={importData}
+        onImportTranscript={importTranscript}
+        isImportingTranscript={isImportingTranscript}
         onClear={clearData}
         layout={layout}
         onLayoutChange={setLayout}
       />
+
+      {transcriptProgress && (
+        <div
+          className="transcript-banner glass loading"
+          role="status"
+          aria-live="polite"
+          data-testid="transcript-progress"
+        >
+          <div className="transcript-progress-row">
+            <span className="transcript-spinner" aria-hidden="true" />
+            <div className="transcript-banner-content">
+              <span>{transcriptProgress.message}</span>
+              {transcriptProgress.detail && (
+                <small className="transcript-banner-details">{transcriptProgress.detail}</small>
+              )}
+            </div>
+            <span className="transcript-progress-percent">{transcriptProgress.percent}%</span>
+          </div>
+          <div className="transcript-progress-track" aria-hidden="true">
+            <div
+              className="transcript-progress-fill"
+              style={{ width: `${transcriptProgress.percent}%` }}
+            />
+          </div>
+        </div>
+      )}
+
+      {transcriptNotice && !transcriptProgress && (
+        <div
+          className={`transcript-banner glass ${transcriptNotice.type}`}
+          role="status"
+          data-testid="transcript-banner"
+        >
+          <div className="transcript-banner-content">
+            <span>{transcriptNotice.message}</span>
+            {transcriptNotice.details && (
+              <small className="transcript-banner-details">{transcriptNotice.details}</small>
+            )}
+          </div>
+          <button
+            type="button"
+            className="transcript-banner-close"
+            onClick={() => setTranscriptNotice(null)}
+            aria-label="Cerrar notificación"
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
       <div className={`board-wrapper layout-${layout}`} data-testid="board-wrapper">
         {layout === 'horizontal' && (
