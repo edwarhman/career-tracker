@@ -118,12 +118,17 @@ describe('App Dashboard Component', () => {
 
     render(<App />);
 
+    // Open modal first
+    fireEvent.click(screen.getByTestId('transcript-upload-btn'));
+    expect(screen.getByTestId('transcript-modal')).toBeInTheDocument();
+
     const input = screen.getByTestId('transcript-file-input');
     const pdfFile = new File(['pdf'], '25795480.pdf', { type: 'application/pdf' });
     fireEvent.change(input, { target: { files: [pdfFile] } });
 
     await waitFor(() => {
-      expect(screen.getByTestId('transcript-banner')).toHaveTextContent(/Expediente analizado/i);
+      expect(screen.queryByTestId('transcript-modal')).not.toBeInTheDocument();
+      expect(screen.getByTestId('transcript-banner')).toHaveTextContent(/Kardex analizado/i);
     });
 
     // Specialty switched to Electrónica y Control
@@ -158,16 +163,19 @@ describe('App Dashboard Component', () => {
 
     render(<App />);
 
-    const input = screen.getByTestId('transcript-file-input');
-    const pdfFile = new File(['pdf'], 'expediente.pdf', { type: 'application/pdf' });
-    fireEvent.change(input, { target: { files: [pdfFile] } });
+    // Open modal and drop PDF onto dropzone
+    fireEvent.click(screen.getByTestId('transcript-upload-btn'));
+    const dropzone = screen.getByTestId('transcript-dropzone');
+    const pdfFile = new File(['pdf'], 'kardex.pdf', { type: 'application/pdf' });
+    fireEvent.drop(dropzone, { dataTransfer: { files: [pdfFile] } });
 
+    expect(screen.queryByTestId('transcript-modal')).not.toBeInTheDocument();
     const progressBanner = await screen.findByTestId('transcript-progress');
     expect(progressBanner).toHaveTextContent('Extrayendo texto de la página 2 de 4...');
     expect(progressBanner).toHaveTextContent('53%');
 
     // Button keeps its original label (not "Analizando...")
-    expect(screen.getByTestId('transcript-upload-btn')).toHaveTextContent('Subir Expediente');
+    expect(screen.getByTestId('transcript-upload-btn')).toHaveTextContent('Subir Kardex');
     expect(screen.getByTestId('transcript-upload-btn')).not.toHaveTextContent(/Analizando/i);
 
     resolveExtraction(`
@@ -178,7 +186,7 @@ describe('App Dashboard Component', () => {
 
     await waitFor(() => {
       expect(screen.queryByTestId('transcript-progress')).not.toBeInTheDocument();
-      expect(screen.getByTestId('transcript-banner')).toHaveTextContent(/Expediente analizado/i);
+      expect(screen.getByTestId('transcript-banner')).toHaveTextContent(/Kardex analizado/i);
     });
   });
 });

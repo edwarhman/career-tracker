@@ -3,6 +3,7 @@ import { pensum, specialtiesList, electiveOptions } from './data/pensum';
 import SubjectCard from './components/SubjectCard';
 import Header from './components/Header';
 import SliderButton from './components/SliderButton';
+import TranscriptUploadModal from './components/TranscriptUploadModal';
 import { extractTextFromPdfFile } from './utils/pdfExtractor';
 import { parseAndMapTranscript, findElectiveDetails } from './utils/transcriptParser';
 
@@ -22,6 +23,7 @@ function App() {
     const saved = localStorage.getItem('board_layout');
     return saved === 'horizontal' ? 'horizontal' : 'vertical';
   });
+  const [isTranscriptModalOpen, setIsTranscriptModalOpen] = useState(false);
   const [transcriptProgress, setTranscriptProgress] = useState(null);
   const [transcriptNotice, setTranscriptNotice] = useState(null);
   const isImportingTranscript = Boolean(transcriptProgress);
@@ -209,14 +211,14 @@ function App() {
     event.target.value = '';
   };
 
-  const importTranscript = async (event) => {
-    const file = event.target.files?.[0];
+  const importTranscript = async (file) => {
     if (!file) return;
 
+    setIsTranscriptModalOpen(false);
     setTranscriptNotice(null);
     setTranscriptProgress({
       message: `Leyendo archivo "${file.name}"...`,
-      detail: 'Preparando lectura del expediente en PDF',
+      detail: 'Preparando lectura del kardex en PDF',
       percent: 10,
     });
 
@@ -231,7 +233,7 @@ function App() {
 
       setTranscriptProgress({
         message: 'Analizando materias aprobadas, electivas y especialidad...',
-        detail: `Mapeando códigos del expediente con el pensum UCV`,
+        detail: 'Mapeando códigos del kardex con el pensum UCV',
         percent: 90,
       });
 
@@ -258,7 +260,7 @@ function App() {
 
       setTranscriptNotice({
         type: 'success',
-        message: `Expediente analizado — ${summaryParts.join(' · ')}.`,
+        message: `Kardex analizado — ${summaryParts.join(' · ')}.`,
         details,
       });
     } catch (err) {
@@ -266,11 +268,10 @@ function App() {
         type: 'error',
         message:
           err?.message ||
-          'No se pudo analizar el archivo PDF. Verifica que sea una copia de expediente UCV válida.',
+          'No se pudo analizar el archivo PDF. Verifica que sea un kardex UCV válido.',
       });
     } finally {
       setTranscriptProgress(null);
-      event.target.value = '';
     }
   };
 
@@ -356,11 +357,17 @@ function App() {
         totalCredits={totalCredits}
         onExport={exportData}
         onImport={importData}
-        onImportTranscript={importTranscript}
+        onOpenTranscriptModal={() => setIsTranscriptModalOpen(true)}
         isImportingTranscript={isImportingTranscript}
         onClear={clearData}
         layout={layout}
         onLayoutChange={setLayout}
+      />
+
+      <TranscriptUploadModal
+        isOpen={isTranscriptModalOpen}
+        onClose={() => setIsTranscriptModalOpen(false)}
+        onFileSelect={importTranscript}
       />
 
       {transcriptProgress && (

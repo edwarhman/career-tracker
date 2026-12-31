@@ -320,7 +320,7 @@ export function parseAndMapTranscript(text, fallbackSpecialty = specialtiesList[
 
   if (parsed.historyAttempts.length === 0 && parsed.inProgressCourses.length === 0) {
     throw new Error(
-      'No se reconocieron materias de un expediente de la Facultad de Ingeniería UCV en el PDF.'
+      'No se reconocieron materias de un kardex de la Facultad de Ingeniería UCV en el PDF.'
     );
   }
 

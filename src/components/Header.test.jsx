@@ -93,8 +93,8 @@ describe('Header Component', () => {
     expect(handleLayoutChange).toHaveBeenCalledWith('horizontal');
   });
 
-  test('renders transcript PDF upload button and handles file selection', () => {
-    const handleTranscriptImport = vi.fn();
+  test('renders transcript PDF upload button and opens modal on click', () => {
+    const handleOpenModal = vi.fn();
     render(
       <Header
         specialtiesList={mockSpecialties}
@@ -103,19 +103,18 @@ describe('Header Component', () => {
         totalCredits={0}
         onExport={() => {}}
         onImport={() => {}}
-        onImportTranscript={handleTranscriptImport}
+        onOpenTranscriptModal={handleOpenModal}
       />
     );
 
-    expect(screen.getByText(/Subir Expediente/i)).toBeInTheDocument();
-    const input = screen.getByTestId('transcript-file-input');
-    const pdfFile = new File(['dummy pdf'], 'expediente.pdf', { type: 'application/pdf' });
+    const button = screen.getByTestId('transcript-upload-btn');
+    expect(button).toHaveTextContent(/Subir Kardex/i);
 
-    fireEvent.change(input, { target: { files: [pdfFile] } });
-    expect(handleTranscriptImport).toHaveBeenCalledTimes(1);
+    fireEvent.click(button);
+    expect(handleOpenModal).toHaveBeenCalledTimes(1);
   });
 
-  test('keeps "Subir Expediente" button label unchanged while importing', () => {
+  test('keeps "Subir Kardex" button label unchanged and disabled while importing', () => {
     render(
       <Header
         specialtiesList={mockSpecialties}
@@ -128,8 +127,9 @@ describe('Header Component', () => {
       />
     );
 
-    expect(screen.getByText(/Subir Expediente/i)).toBeInTheDocument();
-    expect(screen.queryByText(/Analizando/i)).not.toBeInTheDocument();
-    expect(screen.getByTestId('transcript-file-input')).toBeDisabled();
+    const button = screen.getByTestId('transcript-upload-btn');
+    expect(button).toHaveTextContent(/Subir Kardex/i);
+    expect(button).not.toHaveTextContent(/Analizando/i);
+    expect(button).toBeDisabled();
   });
 });

@@ -7,7 +7,7 @@ const Header = ({
   totalCredits,
   onExport,
   onImport,
-  onImportTranscript = () => {},
+  onOpenTranscriptModal = () => {},
   isImportingTranscript = false,
   onClear,
   layout = 'vertical',
@@ -34,10 +34,13 @@ const Header = ({
               ))}
             </select>
           </div>
-          <label
+          <button
+            type="button"
             className={`transcript-upload-btn glass ${isImportingTranscript ? 'loading' : ''}`}
-            title="Subir copia del expediente UCV en PDF"
-            aria-label="Subir expediente PDF"
+            onClick={onOpenTranscriptModal}
+            disabled={isImportingTranscript}
+            title="Subir kardex UCV en PDF"
+            aria-label="Subir kardex PDF"
             data-testid="transcript-upload-btn"
           >
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -46,16 +49,8 @@ const Header = ({
               <path d="M12 18v-6" />
               <polyline points="9 15 12 12 15 15" />
             </svg>
-            <span>Subir Expediente</span>
-            <input
-              type="file"
-              accept=".pdf,application/pdf"
-              onChange={onImportTranscript}
-              disabled={isImportingTranscript}
-              data-testid="transcript-file-input"
-              hidden
-            />
-          </label>
+            <span>Subir Kardex</span>
+          </button>
           <div className="layout-toggle glass" role="group" aria-label="Orientación del pensum">
             <button
               type="button"
