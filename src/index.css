@@ -804,7 +804,7 @@ body {
 }
 
 .subject-card {
-  border-radius: var(--border-radius-md);
+  border-radius: 0;
   padding: 0.45rem 1rem;
   cursor: pointer;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -818,11 +818,11 @@ body {
 .subject-card::before {
   content: '';
   position: absolute;
-  top: 0;
-  left: 0;
+  top: -1px;
+  bottom: -1px;
+  left: -1px;
   width: 4px;
-  height: 100%;
-  border-radius: 4px 0 0 4px;
+  border-radius: 0;
   transition: all 0.3s ease;
 }
 
@@ -859,12 +859,12 @@ body {
   filter: grayscale(0.5);
 }
 
-.subject-card.unavailable:hover {
-  opacity: 0.8;
-}
-
 .subject-card.unavailable::before {
   background: var(--color-unavailable);
+}
+
+.subject-card.unavailable:hover {
+  opacity: 0.8;
 }
 
 /* Card Content */
