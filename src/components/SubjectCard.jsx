@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 
+export const CUSTOM_ELECTIVE_OPTION = '__custom__';
+
 const SubjectCard = ({ 
   subject, 
   approved, 
@@ -10,6 +12,7 @@ const SubjectCard = ({
   chosenElectiveCode,
   chosenElectiveUc,
   onElectiveChange,
+  onRequestCustomElective,
   electiveOptions,
   linkHighlight = null,
   onMouseEnter,
@@ -68,7 +71,13 @@ const SubjectCard = ({
           <select 
             className="elective-select glass"
             value={chosenElectiveCode || ""}
-            onChange={(e) => onElectiveChange(e.target.value)}
+            onChange={(e) => {
+              if (e.target.value === CUSTOM_ELECTIVE_OPTION) {
+                onRequestCustomElective?.(subject);
+                return;
+              }
+              onElectiveChange(e.target.value);
+            }}
             onClick={(e) => e.stopPropagation()}
           >
             <option value="" disabled>Seleccionar Electiva...</option>
@@ -78,6 +87,9 @@ const SubjectCard = ({
             {electiveOptions.map((opt) => (
               <option key={opt.code} value={opt.code}>{opt.name}</option>
             ))}
+            {onRequestCustomElective && (
+              <option value={CUSTOM_ELECTIVE_OPTION}>+ Otra electiva (personalizada)...</option>
+            )}
           </select>
         </div>
       )}

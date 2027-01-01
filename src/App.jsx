@@ -4,6 +4,7 @@ import SubjectCard from './components/SubjectCard';
 import Header from './components/Header';
 import SliderButton from './components/SliderButton';
 import TranscriptUploadModal from './components/TranscriptUploadModal';
+import CustomElectiveModal from './components/CustomElectiveModal';
 import PrerequisiteLinks from './components/PrerequisiteLinks';
 import { extractTextFromPdfFile } from './utils/pdfExtractor';
 import { parseAndMapTranscript, findElectiveDetails } from './utils/transcriptParser';
@@ -21,6 +22,11 @@ function App() {
     const saved = localStorage.getItem('chosen_electives');
     return saved ? JSON.parse(saved) : {};
   });
+  const [customElectives, setCustomElectives] = useState(() => {
+    const saved = localStorage.getItem('custom_electives');
+    return saved ? JSON.parse(saved) : {};
+  });
+  const [customElectiveSlot, setCustomElectiveSlot] = useState(null);
   const [layout, setLayout] = useState(() => {
     const saved = localStorage.getItem('board_layout');
     return saved === 'horizontal' ? 'horizontal' : 'vertical';
@@ -49,12 +55,12 @@ function App() {
       const subject = pensum.find(s => s.code === code);
       if (subject) {
         const chosenCode = chosenElectives[code];
-        const chosenObj = chosenCode ? findElectiveDetails(chosenCode) : null;
+        const chosenObj = chosenCode ? findElectiveDetails(chosenCode, null, customElectives) : null;
         uc += chosenObj?.uc ?? subject.uc;
       }
     });
     return uc;
-  }, [approvedSubjects, chosenElectives]);
+  }, [approvedSubjects, chosenElectives, customElectives]);
 
   const isApproved = (code) => {
     if (approvedSubjects.includes(code)) return true;
@@ -79,7 +85,7 @@ function App() {
       const pool = isHumanistic ? electiveOptions.humanistic : 
                    (techKey ? electiveOptions.technical[techKey] : []);
       
-      const specific = pool?.find(opt => opt.code === chosenCode);
+      const specific = findElectiveDetails(chosenCode, pool, customElectives);
       if (specific) {
         // Use the specific elective's own requirements instead of clamping against the slot placeholder (e.g. 150 U.C.)
         reqCr = specific.reqCr ?? 0;
@@ -127,9 +133,7 @@ function App() {
         if (prereq) {
           missingInfo.push(`Aprobar ${prereq.name}`);
         } else {
-          // Check if it's an elective code
-          const allTechnical = Object.values(electiveOptions.technical).flat();
-          const electivePrereq = [...electiveOptions.humanistic, ...allTechnical].find(e => e.code === reqCode);
+          const electivePrereq = findElectiveDetails(reqCode, null, customElectives);
           if (electivePrereq) {
              missingInfo.push(`Aprobar ${electivePrereq.name}`);
           } else {
@@ -158,6 +162,7 @@ function App() {
     if (window.confirm('¿Estás seguro de que deseas borrar todo tu progreso?')) {
       setApprovedSubjects([]);
       setChosenElectives({});
+      setCustomElectives({});
       localStorage.clear();
       window.location.reload();
     }
@@ -174,6 +179,10 @@ function App() {
   useEffect(() => {
     localStorage.setItem('chosen_electives', JSON.stringify(chosenElectives));
   }, [chosenElectives]);
+
+  useEffect(() => {
+    localStorage.setItem('custom_electives', JSON.stringify(customElectives));
+  }, [customElectives]);
 
   useEffect(() => {
     localStorage.setItem('board_layout', layout);
@@ -203,12 +212,19 @@ function App() {
     setChosenElectives(prev => ({ ...prev, [code]: value }));
   };
 
+  const handleSaveCustomElective = (slotCode, electiveObj) => {
+    setCustomElectives(prev => ({ ...prev, [electiveObj.code]: electiveObj }));
+    setChosenElectives(prev => ({ ...prev, [slotCode]: electiveObj.code }));
+    setCustomElectiveSlot(null);
+  };
+
   const exportData = () => {
     const data = {
       selectedSpecialty,
       approvedSubjects,
       chosenElectives,
-      version: "1.1",
+      customElectives,
+      version: "1.2",
       exportDate: new Date().toISOString()
     };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -235,6 +251,11 @@ function App() {
           if (data.chosenElectives) {
             setChosenElectives(data.chosenElectives);
           }
+          setCustomElectives(
+            data.customElectives && typeof data.customElectives === 'object'
+              ? data.customElectives
+              : {}
+          );
           setApprovedSubjects(data.approvedSubjects);
         } else {
           alert('Error: El archivo no contiene un formato de progreso válido.');
@@ -287,13 +308,20 @@ function App() {
       const result = parseAndMapTranscript(text, selectedSpecialty);
 
       setSelectedSpecialty(result.selectedSpecialty);
+      setCustomElectives(result.customElectives || {});
       setChosenElectives(result.chosenElectives);
       setApprovedSubjects(result.approvedSubjects);
 
+      const customCount = Object.keys(result.customElectives || {}).length;
       const summaryParts = [
         `Especialidad: ${result.selectedSpecialty}`,
         `${result.approvedCount} materias aprobadas (${result.totalCredits} U.C.)`,
       ];
+      if (customCount > 0) {
+        summaryParts.push(
+          `${customCount} electiva${customCount === 1 ? '' : 's'} personalizada${customCount === 1 ? '' : 's'}`
+        );
+      }
       if (result.inProgressCount > 0) {
         summaryParts.push(`${result.inProgressCount} en curso`);
       }
@@ -353,7 +381,9 @@ function App() {
       const { reqs } = getEffectiveRequirements(other);
       if (reqs.some(req => satisfiedCodes.has(req))) {
         const chosenOtherCode = chosenElectives[other.code];
-        const chosenOtherObj = chosenOtherCode ? findElectiveDetails(chosenOtherCode) : null;
+        const chosenOtherObj = chosenOtherCode
+          ? findElectiveDetails(chosenOtherCode, null, customElectives)
+          : null;
         dependents.push(chosenOtherObj?.name || other.name);
       }
     }
@@ -367,7 +397,7 @@ function App() {
       getEffectiveRequirements,
       isApproved
     );
-  }, [visibleSubjects, chosenElectives, approvedSubjects, selectedSpecialty]);
+  }, [visibleSubjects, chosenElectives, approvedSubjects, selectedSpecialty, customElectives]);
 
   const relatedNodes = useMemo(() => {
     if (!showLinks || !hoveredSubject) {
@@ -420,11 +450,20 @@ function App() {
             );
             const techOptions = techKey ? electiveOptions.technical[techKey] : [];
             
-            const options = isHumanistic ? electiveOptions.humanistic : 
-                            isTechnical ? techOptions : null;
+            const baseOptions = isHumanistic ? electiveOptions.humanistic : 
+                                isTechnical ? techOptions : null;
+            const slotType = isHumanistic ? 'humanistic' : isTechnical ? 'technical' : null;
+            const customForSlot = slotType
+              ? Object.values(customElectives).filter(
+                  (c) =>
+                    c.type === slotType &&
+                    !(baseOptions || []).some((opt) => opt.code === c.code)
+                )
+              : [];
+            const options = baseOptions ? [...baseOptions, ...customForSlot] : null;
 
             const chosenCode = chosenElectives[subject.code];
-            const chosenElectiveObj = findElectiveDetails(chosenCode, options);
+            const chosenElectiveObj = findElectiveDetails(chosenCode, options, customElectives);
             const blockedBy = approved ? getApprovedDependents(subject.code) : [];
 
             return (
@@ -439,6 +478,9 @@ function App() {
                 chosenElectiveCode={chosenCode}
                 chosenElectiveUc={chosenElectiveObj?.uc}
                 onElectiveChange={(val) => handleElectiveChoice(subject.code, val)}
+                onRequestCustomElective={
+                  options && options.length > 0 ? () => setCustomElectiveSlot(subject) : undefined
+                }
                 electiveOptions={options && options.length > 0 ? options : null}
                 linkHighlight={getLinkHighlight(subject.code)}
                 onMouseEnter={showLinks ? () => setHoveredSubject(subject.code) : undefined}
@@ -478,6 +520,12 @@ function App() {
         onFileSelect={importTranscript}
         progress={transcriptProgress}
         externalError={transcriptModalError}
+      />
+
+      <CustomElectiveModal
+        slot={customElectiveSlot}
+        onClose={() => setCustomElectiveSlot(null)}
+        onSave={handleSaveCustomElective}
       />
 
       <div

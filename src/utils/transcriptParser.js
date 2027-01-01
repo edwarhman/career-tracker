@@ -79,7 +79,26 @@ export function isPassingAttempt(gradeRaw, observationRaw) {
   return false;
 }
 
-export function findElectiveDetails(code, preferredOptions = null) {
+const SMALL_WORDS = new Set(['de', 'del', 'la', 'las', 'los', 'y', 'e', 'o', 'en', 'a', 'para', 'con', 'por']);
+const ROMAN_NUMERALS = new Set(['I', 'II', 'III', 'IV', 'V', 'VI']);
+
+export function formatCourseName(rawName) {
+  const cleaned = String(rawName || '').trim().replace(/\s+/g, ' ');
+  if (!cleaned) return '';
+
+  return cleaned
+    .split(' ')
+    .map((word, index) => {
+      const upper = word.toUpperCase();
+      if (ROMAN_NUMERALS.has(upper)) return upper;
+      const lower = word.toLowerCase();
+      if (index > 0 && SMALL_WORDS.has(lower)) return lower;
+      return lower.charAt(0).toUpperCase() + lower.slice(1);
+    })
+    .join(' ');
+}
+
+export function findElectiveDetails(code, preferredOptions = null, customElectives = null) {
   if (!code) return null;
 
   if (preferredOptions) {
@@ -97,6 +116,10 @@ export function findElectiveDetails(code, preferredOptions = null) {
 
   const pensumMatch = pensum.find((s) => s.code === code);
   if (pensumMatch) return pensumMatch;
+
+  if (customElectives && customElectives[code]) {
+    return customElectives[code];
+  }
 
   return null;
 }
@@ -234,11 +257,26 @@ export function mapTranscriptToTracker(parsed, fallbackSpecialty = specialtiesLi
 
   const approvedSubjects = [];
   const chosenElectives = {};
+  const customElectives = {};
 
   const approvedHumanistic = [];
   const preferredTechElectives = [];
   const secondaryTechElectives = [];
+  const otherCourses = [];
   const unmatchedCourses = [];
+
+  const registerCustomIfUnknown = (course, type) => {
+    if (!findElectiveDetails(course.code)) {
+      customElectives[course.code] = {
+        code: course.code,
+        name: formatCourseName(course.name) || course.code,
+        uc: course.uc || (type === 'humanistic' ? 2 : 4),
+        type,
+        reqs: [],
+        reqCr: 0,
+      };
+    }
+  };
 
   for (const course of parsed.approvedCourses) {
     const { code } = course;
@@ -259,20 +297,23 @@ export function mapTranscriptToTracker(parsed, fallbackSpecialty = specialtiesLi
     ) {
       secondaryTechElectives.push(course);
     } else {
-      unmatchedCourses.push(course);
+      otherCourses.push(course);
     }
   }
 
   // Assign humanistic electives deterministically to ELH1, ELH2, ...
-  approvedHumanistic.forEach((course, idx) => {
-    const slot = humanisticSlots[idx];
+  let humSlotIndex = 0;
+  for (const course of approvedHumanistic) {
+    const slot = humanisticSlots[humSlotIndex];
     if (slot) {
+      registerCustomIfUnknown(course, 'humanistic');
       chosenElectives[slot.code] = course.code;
       approvedSubjects.push(slot.code);
+      humSlotIndex += 1;
     } else {
       unmatchedCourses.push(course);
     }
-  });
+  }
 
   // Assign technical electives deterministically (specialty pool first, then cross-specialty)
   const techCandidates = [...preferredTechElectives, ...secondaryTechElectives];
@@ -281,6 +322,7 @@ export function mapTranscriptToTracker(parsed, fallbackSpecialty = specialtiesLi
   for (const course of techCandidates) {
     const slot = technicalSlots[techSlotIndex];
     if (slot) {
+      registerCustomIfUnknown(course, 'technical');
       chosenElectives[slot.code] = course.code;
       approvedSubjects.push(slot.code);
       techSlotIndex += 1;
@@ -292,13 +334,35 @@ export function mapTranscriptToTracker(parsed, fallbackSpecialty = specialtiesLi
     }
   }
 
-  // Compute total credits using the same rule as App.jsx
+  // Assign unrecognized courses from other schools/faculties to remaining free elective slots
+  for (const course of otherCourses) {
+    const freeTechSlot = technicalSlots[techSlotIndex];
+    const freeHumSlot = humanisticSlots[humSlotIndex];
+
+    if (freeTechSlot && course.uc >= 3) {
+      registerCustomIfUnknown(course, 'technical');
+      chosenElectives[freeTechSlot.code] = course.code;
+      approvedSubjects.push(freeTechSlot.code);
+      techSlotIndex += 1;
+    } else if (freeHumSlot) {
+      registerCustomIfUnknown(course, 'humanistic');
+      chosenElectives[freeHumSlot.code] = course.code;
+      approvedSubjects.push(freeHumSlot.code);
+      humSlotIndex += 1;
+    } else {
+      unmatchedCourses.push(course);
+    }
+  }
+
+  // Compute total credits using the same rule as App.jsx (including customElectives U.C.)
   let totalCredits = 0;
   for (const code of approvedSubjects) {
     const subject = allPensumByCode.get(code);
     if (subject) {
       const chosenCode = chosenElectives[code];
-      const chosenObj = chosenCode ? findElectiveDetails(chosenCode) : null;
+      const chosenObj = chosenCode
+        ? findElectiveDetails(chosenCode, null, customElectives)
+        : null;
       totalCredits += chosenObj?.uc ?? subject.uc;
     }
   }
@@ -307,6 +371,7 @@ export function mapTranscriptToTracker(parsed, fallbackSpecialty = specialtiesLi
     selectedSpecialty,
     approvedSubjects,
     chosenElectives,
+    customElectives,
     totalCredits,
     approvedCount: parsed.approvedCourses.length,
     inProgressCount: parsed.inProgressCourses.length,

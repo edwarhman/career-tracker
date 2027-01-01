@@ -376,4 +376,97 @@ describe('App Dashboard Component', () => {
     expect(calculo1).toHaveTextContent(/Disponible/i);
     expect(stats).toHaveTextContent('0 U.C.');
   });
+
+  test('allows creating and approving custom electives manually via the dropdown modal', () => {
+    render(<App />);
+
+    // 1) Humanistic slot ELH1
+    const elh1 = screen.getByTestId('subject-card-ELH1');
+    const elhSelect = elh1.querySelector('select');
+    fireEvent.change(elhSelect, { target: { value: '__custom__' } });
+
+    expect(screen.getByTestId('custom-elective-modal')).toBeInTheDocument();
+    fireEvent.change(screen.getByTestId('custom-elective-name-input'), {
+      target: { value: 'Historia de la Ciencia' },
+    });
+    fireEvent.change(screen.getByTestId('custom-elective-code-input'), {
+      target: { value: '0148' },
+    });
+    fireEvent.change(screen.getByTestId('custom-elective-uc-input'), {
+      target: { value: '2' },
+    });
+    fireEvent.click(screen.getByTestId('custom-elective-submit'));
+
+    expect(screen.queryByTestId('custom-elective-modal')).not.toBeInTheDocument();
+    expect(elh1).toHaveTextContent('Historia de la Ciencia');
+    expect(elh1).toHaveTextContent('2 u.c');
+
+    // Approve custom humanistic elective and verify exact U.C.
+    fireEvent.click(elh1);
+    expect(elh1).toHaveTextContent(/Aprobada/i);
+    expect(screen.getByTestId('stats-card')).toHaveTextContent('2 U.C.');
+
+    // 2) Technical slot ELE_P1 should become immediately available with a custom elective (not blocked by 150 U.C.)
+    const eleP1 = screen.getByTestId('subject-card-ELE_P1');
+    expect(eleP1).toHaveTextContent(/No Disponible/i);
+    fireEvent.change(eleP1.querySelector('select'), { target: { value: '__custom__' } });
+    fireEvent.change(screen.getByTestId('custom-elective-name-input'), {
+      target: { value: 'Energías Renovables' },
+    });
+    fireEvent.change(screen.getByTestId('custom-elective-uc-input'), {
+      target: { value: '5' },
+    });
+    fireEvent.click(screen.getByTestId('custom-elective-submit'));
+
+    expect(eleP1).toHaveTextContent('Energías Renovables');
+    expect(eleP1).toHaveTextContent('5 u.c');
+    expect(eleP1).toHaveTextContent(/Disponible/i);
+
+    fireEvent.click(eleP1);
+    expect(eleP1).toHaveTextContent(/Aprobada/i);
+    expect(screen.getByTestId('stats-card')).toHaveTextContent('7 U.C.');
+
+    // Verify persistence in localStorage
+    const savedCustom = JSON.parse(localStorage.getItem('custom_electives'));
+    expect(savedCustom['0148']).toMatchObject({
+      name: 'Historia de la Ciencia',
+      uc: 2,
+      type: 'humanistic',
+    });
+  });
+
+  test('uploads a Kardex PDF with unknown electives and renders their real names and U.C.', async () => {
+    extractTextFromPdfFile.mockResolvedValueOnce(`
+      CARRERA : ELECTRICA (POTENCIA) CONDICION ACADEMICA: REGULAR
+      PERIODO 2024-1 #1-2024
+      080000251 CALCULO I 1 5 15 FINAL
+      080000148 HISTORIA DE LA CIENCIA 1 2 18 FINAL
+      080202399 ENERGIAS RENOVABLES 1 5 16 FINAL
+    `);
+
+    render(<App />);
+
+    fireEvent.click(screen.getByTestId('transcript-upload-btn'));
+    const input = screen.getByTestId('transcript-file-input');
+    const pdfFile = new File(['pdf'], 'kardex-custom.pdf', { type: 'application/pdf' });
+    fireEvent.change(input, { target: { files: [pdfFile] } });
+
+    await waitFor(() => {
+      expect(screen.queryByTestId('transcript-modal')).not.toBeInTheDocument();
+      expect(screen.getByTestId('transcript-banner')).toHaveTextContent(/2 electivas personalizadas/i);
+    });
+
+    const elh1 = screen.getByTestId('subject-card-ELH1');
+    expect(elh1).toHaveTextContent('Historia de la Ciencia');
+    expect(elh1).toHaveTextContent('2 u.c');
+    expect(elh1).toHaveTextContent(/Aprobada/i);
+
+    const eleP1 = screen.getByTestId('subject-card-ELE_P1');
+    expect(eleP1).toHaveTextContent('Energias Renovables');
+    expect(eleP1).toHaveTextContent('5 u.c');
+    expect(eleP1).toHaveTextContent(/Aprobada/i);
+
+    // 5 + 2 + 5 = 12 U.C.
+    expect(screen.getByTestId('stats-card')).toHaveTextContent('12 U.C.');
+  });
 });
