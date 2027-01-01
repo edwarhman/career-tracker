@@ -18,6 +18,9 @@ describe('Header Component', () => {
     );
     
     expect(screen.getByText(/Career Tracker/i)).toBeInTheDocument();
+    const logo = screen.getByTestId('brand-logo');
+    expect(logo).toBeInTheDocument();
+    expect(logo).toHaveAttribute('src', '/logo-icon.png');
     
     const statsContainer = screen.getByTestId('stats-card');
     expect(statsContainer).toHaveTextContent('120 U.C.');

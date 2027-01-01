@@ -68,6 +68,28 @@ body {
   margin: 0 auto;
 }
 
+.title-area {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.brand-logo {
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  flex-shrink: 0;
+  object-fit: cover;
+  display: block;
+}
+
+.title-text {
+  min-width: 0;
+}
+
 .title-area h1 {
   font-size: 1.5rem;
   font-weight: 700;
@@ -75,7 +97,8 @@ body {
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.15rem;
+  line-height: 1.15;
 }
 
 .title-area p {
@@ -1606,6 +1629,13 @@ body {
   .title-area {
     grid-area: title;
     min-width: 0;
+    gap: 0.5rem;
+  }
+
+  .brand-logo {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
   }
 
   .title-area h1 {
@@ -1991,6 +2021,11 @@ body {
   background: rgba(255, 255, 255, 0.86);
   border-bottom-color: rgba(15, 23, 42, 0.08);
   box-shadow: 0 2px 16px rgba(15, 23, 42, 0.05);
+}
+
+[data-theme='light'] .brand-logo {
+  border-color: rgba(2, 132, 199, 0.3);
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14);
 }
 
 [data-theme='light'] .title-area h1 {

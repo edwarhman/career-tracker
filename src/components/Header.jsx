@@ -21,8 +21,16 @@ const Header = ({
     <header className="header glass">
       <div className="header-content">
         <div className="title-area">
-          <h1>🎓 Career Tracker</h1>
-          <p>Ingeniería Eléctrica - UCV</p>
+          <img
+            src="/logo-icon.png"
+            alt="Logo Career Tracker"
+            className="brand-logo"
+            data-testid="brand-logo"
+          />
+          <div className="title-text">
+            <h1>Career Tracker</h1>
+            <p>Ingeniería Eléctrica - UCV</p>
+          </div>
         </div>
         <div className="controls-area">
           <div className="control-group">
