@@ -1655,6 +1655,13 @@ body {
     gap: 0.65rem;
   }
 
+  .subject-card,
+  .subject-card * {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
   /* Horizontal layout mobile swipe UX */
   .slider-zone {
     display: none;
