@@ -1624,13 +1624,13 @@ body {
   }
 
   .layout-toggle-btn {
-    width: 28px;
+    width: 26px;
     height: 26px;
   }
 
   .layout-toggle-btn svg {
-    width: 15px;
-    height: 15px;
+    width: 14px;
+    height: 14px;
   }
 
   .appearance-controls .action-btn-mini {

@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import App from './App';
 import { expect, test, describe, beforeEach, vi } from 'vitest';
 import { extractTextFromPdfFile } from './utils/pdfExtractor';
@@ -195,21 +195,53 @@ describe('App Dashboard Component', () => {
     });
   });
 
-  test('toggles between dark and light themes and persists preference', () => {
-    render(<App />);
+  test('switches between system, light, and dark themes, follows OS preference live, and persists choice', () => {
+    let mediaListeners = [];
+    let prefersLight = false;
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn().mockImplementation((query) => ({
+      matches: query === '(prefers-color-scheme: light)' ? prefersLight : !prefersLight,
+      media: query,
+      addEventListener: (_evt, cb) => mediaListeners.push(cb),
+      removeEventListener: (_evt, cb) => {
+        mediaListeners = mediaListeners.filter((l) => l !== cb);
+      },
+    }));
 
-    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    try {
+      render(<App />);
 
-    const toggleBtn = screen.getByTestId('theme-toggle-btn');
-    fireEvent.click(toggleBtn);
+      // Default mode is "system", resolving to dark when OS prefers dark
+      expect(screen.getByTestId('theme-system-btn')).toHaveAttribute('aria-pressed', 'true');
+      expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+      expect(localStorage.getItem('app_theme')).toBe('system');
 
-    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
-    expect(localStorage.getItem('app_theme')).toBe('light');
-    expect(toggleBtn).toHaveAttribute('aria-label', 'Cambiar a tema oscuro');
+      // OS changes to light mode -> app follows automatically while on "system"
+      prefersLight = true;
+      act(() => {
+        mediaListeners.forEach((cb) => cb({ matches: true }));
+      });
+      expect(document.documentElement.getAttribute('data-theme')).toBe('light');
 
-    fireEvent.click(toggleBtn);
-    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
-    expect(localStorage.getItem('app_theme')).toBe('dark');
+      // Explicit dark mode ignores OS light preference
+      fireEvent.click(screen.getByTestId('theme-dark-btn'));
+      expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+      expect(localStorage.getItem('app_theme')).toBe('dark');
+      expect(screen.getByTestId('theme-dark-btn')).toHaveAttribute('aria-pressed', 'true');
+
+      // Explicit light mode
+      fireEvent.click(screen.getByTestId('theme-light-btn'));
+      expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+      expect(localStorage.getItem('app_theme')).toBe('light');
+      expect(screen.getByTestId('theme-light-btn')).toHaveAttribute('aria-pressed', 'true');
+
+      // Back to system -> immediately reflects current OS preference (light)
+      fireEvent.click(screen.getByTestId('theme-system-btn'));
+      expect(localStorage.getItem('app_theme')).toBe('system');
+      expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+    } finally {
+      window.matchMedia = originalMatchMedia;
+    }
   });
 
   test('restores light theme from localStorage on load', () => {
@@ -217,6 +249,7 @@ describe('App Dashboard Component', () => {
     render(<App />);
 
     expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+    expect(screen.getByTestId('theme-light-btn')).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('toggles prerequisite links overlay and highlights connected subjects on hover', () => {

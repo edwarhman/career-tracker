@@ -601,7 +601,7 @@ async function run() {
 
     // 8) Light Theme
     await setCaption(page, 'Tema claro de alto contraste con diseño limpio');
-    await demoClick(page, page.getByTestId('theme-toggle-btn'), { duration: 380, afterWait: 700 });
+    await demoClick(page, page.getByTestId('theme-light-btn'), { duration: 380, afterWait: 700 });
     await moveToLocator(page, page.getByTestId('subject-card-0252'), { duration: 420 });
     await page.waitForTimeout(1400);
     await smoothScrollBy(page, 460, 700);
@@ -617,7 +617,7 @@ async function run() {
 
     await setCaption(page, 'Listo para planificar tu carrera — Career Tracker UCV');
     await demoClick(page, page.getByTestId('layout-vertical-btn'), { duration: 380, afterWait: 550 });
-    await demoClick(page, page.getByTestId('theme-toggle-btn'), { duration: 340, afterWait: 700 });
+    await demoClick(page, page.getByTestId('theme-dark-btn'), { duration: 340, afterWait: 700 });
     await page.evaluate(([tx, ty]) => window.__demoGlideTo(tx, ty, 450), [WIDTH - 80, HEIGHT - 80]);
     await page.waitForTimeout(1800);
 

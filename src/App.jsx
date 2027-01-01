@@ -10,6 +10,13 @@ import { extractTextFromPdfFile } from './utils/pdfExtractor';
 import { parseAndMapTranscript, findElectiveDetails } from './utils/transcriptParser';
 import { buildPrerequisiteEdges, getRelatedNodes } from './utils/prerequisiteGraph';
 
+const getSystemTheme = () => {
+  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+    return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  }
+  return 'dark';
+};
+
 function App() {
   const [selectedSpecialty, setSelectedSpecialty] = useState(() => {
     return localStorage.getItem('selected_specialty') || specialtiesList[0];
@@ -33,8 +40,12 @@ function App() {
   });
   const [theme, setTheme] = useState(() => {
     const saved = localStorage.getItem('app_theme');
-    return saved === 'light' ? 'light' : 'dark';
+    if (saved === 'light' || saved === 'dark' || saved === 'system') {
+      return saved;
+    }
+    return 'system';
   });
+  const [systemTheme, setSystemTheme] = useState(getSystemTheme);
   const [showLinks, setShowLinks] = useState(() => {
     const saved = localStorage.getItem('show_prereq_links');
     return saved === null ? true : saved === 'true';
@@ -199,13 +210,29 @@ function App() {
   }, [layout]);
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('app_theme', theme);
-  }, [theme]);
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return undefined;
+    }
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: light)');
+    const handleChange = (event) => {
+      setSystemTheme(event.matches ? 'light' : 'dark');
+    };
+    setSystemTheme(mediaQuery.matches ? 'light' : 'dark');
 
-  const toggleTheme = () => {
-    setTheme(prev => (prev === 'dark' ? 'light' : 'dark'));
-  };
+    if (typeof mediaQuery.addEventListener === 'function') {
+      mediaQuery.addEventListener('change', handleChange);
+      return () => mediaQuery.removeEventListener('change', handleChange);
+    }
+    mediaQuery.addListener?.(handleChange);
+    return () => mediaQuery.removeListener?.(handleChange);
+  }, []);
+
+  const resolvedTheme = theme === 'system' ? systemTheme : theme;
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', resolvedTheme);
+    localStorage.setItem('app_theme', theme);
+  }, [theme, resolvedTheme]);
 
   useEffect(() => {
     localStorage.setItem('show_prereq_links', String(showLinks));
@@ -519,7 +546,7 @@ function App() {
         layout={layout}
         onLayoutChange={setLayout}
         theme={theme}
-        onToggleTheme={toggleTheme}
+        onThemeChange={setTheme}
         showLinks={showLinks}
         onToggleLinks={toggleLinks}
       />

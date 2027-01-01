@@ -133,8 +133,8 @@ describe('Header Component', () => {
     expect(button).toBeDisabled();
   });
 
-  test('renders theme toggle button and calls onToggleTheme on click', () => {
-    const handleToggleTheme = vi.fn();
+  test('renders 3-option theme selector (system, light, dark) and calls onThemeChange', () => {
+    const handleThemeChange = vi.fn();
     render(
       <Header
         specialtiesList={mockSpecialties}
@@ -143,17 +143,27 @@ describe('Header Component', () => {
         totalCredits={0}
         onExport={() => {}}
         onImport={() => {}}
-        theme="dark"
-        onToggleTheme={handleToggleTheme}
+        theme="system"
+        onThemeChange={handleThemeChange}
       />
     );
 
-    const toggleBtn = screen.getByTestId('theme-toggle-btn');
-    expect(toggleBtn).toHaveAttribute('aria-label', 'Cambiar a tema claro');
-    expect(toggleBtn).toHaveAttribute('aria-pressed', 'false');
+    const systemBtn = screen.getByTestId('theme-system-btn');
+    const lightBtn = screen.getByTestId('theme-light-btn');
+    const darkBtn = screen.getByTestId('theme-dark-btn');
 
-    fireEvent.click(toggleBtn);
-    expect(handleToggleTheme).toHaveBeenCalledTimes(1);
+    expect(systemBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(lightBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(darkBtn).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(lightBtn);
+    expect(handleThemeChange).toHaveBeenCalledWith('light');
+
+    fireEvent.click(darkBtn);
+    expect(handleThemeChange).toHaveBeenCalledWith('dark');
+
+    fireEvent.click(systemBtn);
+    expect(handleThemeChange).toHaveBeenCalledWith('system');
   });
 
   test('renders prerequisite links toggle button and calls onToggleLinks on click', () => {
