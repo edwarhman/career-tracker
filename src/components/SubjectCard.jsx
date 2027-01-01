@@ -66,7 +66,6 @@ const SubjectCard = ({
             className="elective-select glass"
             value={chosenElectiveCode || ""}
             onChange={(e) => onElectiveChange(e.target.value)}
-            disabled={!available}
             onClick={(e) => e.stopPropagation()}
           >
             <option value="" disabled>Seleccionar Electiva...</option>

@@ -175,7 +175,7 @@ export const pensum = [
   { code: '2223', name: 'Sistema de Control II', uc: 4, reqs: ['2222'], reqCr: 0, specialties: { 'Electrónica y Control': 8 } },
   
   { code: 'ELE_E1', name: 'Electiva Técnica 1 (Elec)', uc: 4, reqs: [], reqCr: 150, specialties: { 'Electrónica y Control': 9 } },
-  { code: '2283', name: 'Trabajo de Grado I', uc: 4, reqs: [], reqCr: 150, specialties: { 'Electrónica y Control': 9, 'Potencia': 9, 'Comunicaciones': 9, 'Industrial': 9 } },
+  { code: '2283', name: 'Trabajo de Grado I', uc: 4, reqs: [], reqCr: 150, specialties: { 'Electrónica y Control': 9 } },
   { code: '2244', name: 'Diseño de Equipo Electrónico', uc: 4, reqs: ['2218'], reqCr: 0, specialties: { 'Electrónica y Control': 9 } },
   { code: '2266', name: 'Instrumentación y Control Industrial', uc: 4, reqs: ['2222'], reqCr: 0, specialties: { 'Electrónica y Control': 9, 'Industrial': 8 } },
   { code: '2520', name: 'Ejercicio Prof y Gerencia', uc: 4, reqs: [], reqCr: 130, specialties: { 'Electrónica y Control': 9, 'Potencia': 8, 'Comunicaciones': 9, 'Industrial': 8 } },
@@ -193,12 +193,13 @@ export const pensum = [
   
   { code: '2360', name: 'Sobretensiones Transitorias', uc: 4, reqs: ['2346'], reqCr: 0, specialties: { 'Potencia': 9 } },
   { code: '2316', name: 'Máquinas Eléctricas II', uc: 5, reqs: ['2315'], reqCr: 0, specialties: { 'Potencia': 9, 'Industrial': 9 } },
-  { code: '2317', name: 'Lab de Máquinas Eléctricas', uc: 2, reqs: ['2315'], reqCr: 0, specialties: { 'Potencia': 9, 'Industrial': 9 } },
+  { code: '2317', name: 'Lab de Máquinas Eléctricas', uc: 3, reqs: ['2315'], reqCr: 0, specialties: { 'Potencia': 9, 'Industrial': 9 } },
+  { code: '2383', name: 'Trabajo de Grado I', uc: 4, reqs: [], reqCr: 150, specialties: { 'Potencia': 9 } },
   { code: '2348', name: 'Sistemas de Protección I', uc: 4, reqs: ['2346'], reqCr: 0, specialties: { 'Potencia': 9 } },
   
   { code: 'ELE_P1', name: 'Electiva Técnica 1 (Pot)', uc: 4, reqs: [], reqCr: 150, specialties: { 'Potencia': 10 } },
   { code: '2347', name: 'Sistemas de Potencia III', uc: 4, reqs: ['2346', '2316'], reqCr: 0, specialties: { 'Potencia': 10 } },
-  { code: '2384', name: 'Trabajo de Grado II', uc: 9, reqs: ['2283'], reqCr: 0, specialties: { 'Potencia': 10 } },
+  { code: '2384', name: 'Trabajo de Grado II', uc: 9, reqs: ['2383'], reqCr: 0, specialties: { 'Potencia': 10 } },
 
   // Comunicaciones
   { code: '2427', name: 'Comunicaciones II', uc: 4, reqs: ['2426'], reqCr: 0, specialties: { 'Comunicaciones': 8 } },
@@ -208,20 +209,22 @@ export const pensum = [
   { code: '2416', name: 'Sistema de Telecom. II', uc: 4, reqs: ['2426'], reqCr: 0, specialties: { 'Comunicaciones': 8 } },
 
   { code: 'ELE_C1', name: 'Electiva Técnica 1 (Com)', uc: 4, reqs: [], reqCr: 150, specialties: { 'Comunicaciones': 9 } },
+  { code: '2483', name: 'Trabajo de Grado I', uc: 4, reqs: [], reqCr: 150, specialties: { 'Comunicaciones': 9 } },
   { code: '2417', name: 'Sistema de Telecom. III', uc: 4, reqs: ['2416', '2441'], reqCr: 0, specialties: { 'Comunicaciones': 9 } },
   { code: '2429', name: 'Lab. de Comunicaciones II', uc: 2, reqs: ['2428', '2440'], reqCr: 0, specialties: { 'Comunicaciones': 9 } },
 
   { code: 'ELE_C2', name: 'Electiva Técnica 2 (Com)', uc: 4, reqs: [], reqCr: 150, specialties: { 'Comunicaciones': 10 } },
   { code: 'ELE_C3', name: 'Electiva Técnica 3 (Com)', uc: 4, reqs: [], reqCr: 150, specialties: { 'Comunicaciones': 10 } },
-  { code: '2484', name: 'Trabajo de Grado II', uc: 9, reqs: ['2283'], reqCr: 0, specialties: { 'Comunicaciones': 10 } },
+  { code: '2484', name: 'Trabajo de Grado II', uc: 9, reqs: ['2483'], reqCr: 0, specialties: { 'Comunicaciones': 10 } },
 
   // Industrial
   { code: '2335', name: 'Canalizaciones y Distribución', uc: 4, reqs: ['2345'], reqCr: 0, specialties: { 'Industrial': 8 } },
   
-  { code: '2219', name: 'Electrónica de Potencia I', uc: 4, reqs: ['2217', '2133'], reqCr: 0, specialties: { 'Industrial': 9 } },
+  { code: '2219', name: 'Electrónica de Potencia I', uc: 4, reqs: ['2217', '2315'], reqCr: 0, specialties: { 'Industrial': 9 } },
+  { code: '2583', name: 'Trabajo de Grado I', uc: 4, reqs: [], reqCr: 150, specialties: { 'Industrial': 9 } },
   { code: 'ELE_I1', name: 'Electiva Técnica 1 (Ind)', uc: 4, reqs: [], reqCr: 150, specialties: { 'Industrial': 9 } },
   
   { code: 'ELE_I2', name: 'Electiva Técnica 2 (Ind)', uc: 4, reqs: [], reqCr: 150, specialties: { 'Industrial': 10 } },
   { code: '2318', name: 'Accionamiento y Contr. Mot. Elect.', uc: 5, reqs: ['2316', '2317'], reqCr: 0, specialties: { 'Industrial': 10 } },
-  { code: '2584', name: 'Trabajo de Grado II', uc: 9, reqs: ['2283'], reqCr: 0, specialties: { 'Industrial': 10 } }
+  { code: '2584', name: 'Trabajo de Grado II', uc: 9, reqs: ['2583'], reqCr: 0, specialties: { 'Industrial': 10 } }
 ];

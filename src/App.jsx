@@ -65,8 +65,9 @@ function App() {
   };
 
   const getEffectiveRequirements = (subjectSlot) => {
-    let reqCr = subjectSlot.reqCr || 0;
-    let reqs = [...(subjectSlot.reqs || [])];
+    const specialtyOverride = subjectSlot.specialtyReqs?.[selectedSpecialty];
+    let reqCr = specialtyOverride?.reqCr ?? subjectSlot.reqCr ?? 0;
+    let reqs = [...(specialtyOverride?.reqs ?? subjectSlot.reqs ?? [])];
 
     const chosenCode = chosenElectives[subjectSlot.code];
     if (chosenCode) {
@@ -80,10 +81,9 @@ function App() {
       
       const specific = pool?.find(opt => opt.code === chosenCode);
       if (specific) {
-        reqCr = Math.max(reqCr, specific.reqCr || 0);
-        if (specific.reqs) {
-          reqs = [...new Set([...reqs, ...specific.reqs])];
-        }
+        // Use the specific elective's own requirements instead of clamping against the slot placeholder (e.g. 150 U.C.)
+        reqCr = specific.reqCr ?? 0;
+        reqs = [...(specific.reqs || [])];
       }
     }
     return { reqCr, reqs };
@@ -453,24 +453,26 @@ function App() {
         externalError={transcriptModalError}
       />
 
-      {showLinks && (
-        <div className="links-legend-bar" data-testid="links-legend">
-          <div className="links-legend-inner">
-            <span className="links-legend-item">
-              <span className="legend-line prereq-met" /> Requisito aprobado
-            </span>
-            <span className="links-legend-item">
-              <span className="legend-line prereq-missing" /> Requisito pendiente
-            </span>
-            <span className="links-legend-item">
-              <span className="legend-line dependent" /> Desbloquea materia
-            </span>
-            <span className="links-legend-hint">
-              Pasa el cursor sobre una materia para resaltar sus enlaces
-            </span>
-          </div>
+      <div
+        className={`links-legend-bar ${showLinks ? '' : 'is-hidden'}`}
+        aria-hidden={!showLinks}
+        data-testid="links-legend"
+      >
+        <div className="links-legend-inner">
+          <span className="links-legend-item">
+            <span className="legend-line prereq-met" /> Requisito aprobado
+          </span>
+          <span className="links-legend-item">
+            <span className="legend-line prereq-missing" /> Requisito pendiente
+          </span>
+          <span className="links-legend-item">
+            <span className="legend-line dependent" /> Desbloquea materia
+          </span>
+          <span className="links-legend-hint">
+            Pasa el cursor sobre una materia para resaltar sus enlaces
+          </span>
         </div>
-      )}
+      </div>
 
       {transcriptNotice && (
         <div

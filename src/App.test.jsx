@@ -224,7 +224,9 @@ describe('App Dashboard Component', () => {
 
     // Links enabled by default
     expect(screen.getByTestId('prereq-links-svg')).toBeInTheDocument();
-    expect(screen.getByTestId('links-legend')).toBeInTheDocument();
+    const legend = screen.getByTestId('links-legend');
+    expect(legend).toBeInTheDocument();
+    expect(legend).not.toHaveClass('is-hidden');
 
     // Approve Cálculo I (0251) so Cálculo II (0252) has a met prerequisite
     const calculo1 = screen.getByTestId('subject-card-0251');
@@ -245,10 +247,12 @@ describe('App Dashboard Component', () => {
     expect(calculo2).not.toHaveClass('link-source');
     expect(lengua).not.toHaveClass('link-dimmed');
 
-    // Toggle links OFF
+    // Toggle links OFF -> SVG unmounts, legend remains mounted (reserving space) but hidden
     fireEvent.click(screen.getByTestId('links-toggle-btn'));
     expect(screen.queryByTestId('prereq-links-svg')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('links-legend')).not.toBeInTheDocument();
+    expect(legend).toBeInTheDocument();
+    expect(legend).toHaveClass('is-hidden');
+    expect(legend).toHaveAttribute('aria-hidden', 'true');
     expect(localStorage.getItem('show_prereq_links')).toBe('false');
   });
 
@@ -296,5 +300,47 @@ describe('App Dashboard Component', () => {
     } finally {
       styleEl.remove();
     }
+  });
+
+  test('evaluates Electrónica de Potencia I (2219) prerequisites accurately per specialty', () => {
+    // 1) Industrial: requires 2217 (Electrónica II) + 2315 (Máquinas Eléctricas I), 0 U.C.
+    localStorage.setItem('selected_specialty', 'Industrial');
+    localStorage.setItem('approved_subjects', JSON.stringify(['2217']));
+    const { unmount } = render(<App />);
+
+    const cardIndustrial = screen.getByTestId('subject-card-2219');
+    expect(cardIndustrial).toHaveTextContent(/No Disponible/i);
+    expect(cardIndustrial).toHaveTextContent(/Aprobar Máquinas Eléctricas I/i);
+    expect(cardIndustrial).not.toHaveTextContent(/Conversión Electromecánica/i);
+    unmount();
+
+    // 2) Electrónica y Control (elective): requires 2217 + 2133, 0 U.C. (must NOT require 150 U.C.)
+    localStorage.setItem('selected_specialty', 'Electrónica y Control');
+    localStorage.setItem('approved_subjects', JSON.stringify(['2217', '2133']));
+    localStorage.setItem('chosen_electives', JSON.stringify({}));
+    const { unmount: unmountElec } = render(<App />);
+
+    const elecSlot = screen.getByTestId('subject-card-ELE_E1');
+    // Dropdown must be selectable even before reaching 150 U.C.
+    const elecSelect = elecSlot.querySelector('select');
+    expect(elecSelect).not.toBeDisabled();
+    fireEvent.change(elecSelect, { target: { value: '2219' } });
+
+    expect(elecSlot).toHaveTextContent(/Electrónica de Potencia I/i);
+    expect(elecSlot).toHaveTextContent(/Disponible/i);
+    expect(elecSlot).not.toHaveTextContent(/150 U\.C\./i);
+    unmountElec();
+
+    // 3) Potencia (elective): requires 2217 + 150 U.C.
+    localStorage.setItem('selected_specialty', 'Potencia');
+    localStorage.setItem('approved_subjects', JSON.stringify(['2217']));
+    localStorage.setItem('chosen_electives', JSON.stringify({ ELE_P1: '2219' }));
+    render(<App />);
+
+    const potSlot = screen.getByTestId('subject-card-ELE_P1');
+    expect(potSlot).toHaveTextContent(/Electrónica de Potencia I/i);
+    expect(potSlot).toHaveTextContent(/No Disponible/i);
+    expect(potSlot).toHaveTextContent(/Tener 150 U\.C\./i);
+    expect(potSlot).not.toHaveTextContent(/Máquinas Eléctricas I/i);
   });
 });

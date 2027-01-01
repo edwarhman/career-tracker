@@ -708,6 +708,15 @@ body {
   border-bottom: 1px solid var(--card-border);
   background: rgba(15, 23, 42, 0.45);
   padding: 0.45rem 2rem;
+  transition: opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.links-legend-bar.is-hidden {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  border-bottom-color: transparent;
+  background: transparent;
 }
 
 .links-legend-inner {
@@ -1718,6 +1727,11 @@ body {
 [data-theme='light'] .links-legend-bar {
   background: rgba(255, 255, 255, 0.72);
   border-bottom-color: rgba(15, 23, 42, 0.08);
+}
+
+[data-theme='light'] .links-legend-bar.is-hidden {
+  background: transparent;
+  border-bottom-color: transparent;
 }
 
 [data-theme='light'] .legend-line.prereq-met {
