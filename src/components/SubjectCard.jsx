@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import FloatingTooltip from './FloatingTooltip';
 
 export const CUSTOM_ELECTIVE_OPTION = '__custom__';
 
@@ -97,40 +98,20 @@ const SubjectCard = ({
       <div className="subject-footer">
         <span className="status-badge">{statusText}</span>
         {missing && missing.length > 0 && (
-          <div
-            className="tooltip-container"
-            tabIndex={0}
-            onClick={(e) => e.stopPropagation()}
-            data-testid="missing-alert"
-          >
-            <span className="alert-icon">⚠️</span>
-            <div className="tooltip-content">
-              <strong>Falta para cursar:</strong>
-              <ul>
-                {missing.map((req, idx) => (
-                  <li key={idx}>- {req}</li>
-                ))}
-              </ul>
-            </div>
-          </div>
+          <FloatingTooltip
+            icon={<span className="alert-icon">⚠️</span>}
+            title="Falta para cursar:"
+            items={missing}
+            testId="missing-alert"
+          />
         )}
         {isLockedApproved && (
-          <div
-            className="tooltip-container"
-            tabIndex={0}
-            onClick={(e) => e.stopPropagation()}
-            data-testid="locked-approved-alert"
-          >
-            <span className="lock-icon" aria-hidden="true">🔒</span>
-            <div className="tooltip-content">
-              <strong>Requisito de materias aprobadas:</strong>
-              <ul>
-                {blockedBy.map((dep, idx) => (
-                  <li key={idx}>- {dep}</li>
-                ))}
-              </ul>
-            </div>
-          </div>
+          <FloatingTooltip
+            icon={<span className="lock-icon" aria-hidden="true">🔒</span>}
+            title="Requisito de materias aprobadas:"
+            items={blockedBy}
+            testId="locked-approved-alert"
+          />
         )}
       </div>
     </div>

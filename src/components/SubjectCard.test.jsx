@@ -137,4 +137,35 @@ describe('SubjectCard Component', () => {
     expect(handleClick).not.toHaveBeenCalled();
     expect(card).toHaveClass('shake');
   });
+
+  test('renders lock and warning tooltips in a document.body portal on hover so parent overflow cannot clip them', () => {
+    render(
+      <SubjectCard
+        subject={mockSubject}
+        approved={true}
+        available={false}
+        blockedBy={['Física General II']}
+        onClick={() => {}}
+      />
+    );
+
+    const card = screen.getByTestId('subject-card-0331');
+    const lockTrigger = screen.getByTestId('locked-approved-alert');
+
+    // Before hover, portal tooltip is not mounted
+    expect(screen.queryByTestId('locked-approved-alert-tooltip')).not.toBeInTheDocument();
+
+    // Hovering mounts the tooltip directly into document.body (outside card & scroll containers)
+    fireEvent.mouseEnter(lockTrigger);
+    const portalTooltip = screen.getByTestId('locked-approved-alert-tooltip');
+    expect(portalTooltip).toBeInTheDocument();
+    expect(portalTooltip.parentElement).toBe(document.body);
+    expect(card).not.toContainElement(portalTooltip);
+    expect(portalTooltip).toHaveTextContent('Requisito de materias aprobadas:');
+    expect(portalTooltip).toHaveTextContent('- Física General II');
+
+    // Leaving unmounts the portal tooltip
+    fireEvent.mouseLeave(lockTrigger);
+    expect(screen.queryByTestId('locked-approved-alert-tooltip')).not.toBeInTheDocument();
+  });
 });
