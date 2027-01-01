@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef, useEffect } from 'react';
+import React, { useState, useMemo, useRef, useEffect, useLayoutEffect } from 'react';
 import { pensum, specialtiesList, electiveOptions } from './data/pensum';
 import SubjectCard from './components/SubjectCard';
 import Header from './components/Header';
@@ -186,6 +186,16 @@ function App() {
 
   useEffect(() => {
     localStorage.setItem('board_layout', layout);
+  }, [layout]);
+
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    if (typeof el.scrollTo === 'function') {
+      el.scrollTo({ left: 0, top: 0, behavior: 'instant' });
+    }
+    el.scrollLeft = 0;
+    el.scrollTop = 0;
   }, [layout]);
 
   useEffect(() => {

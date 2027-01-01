@@ -469,4 +469,27 @@ describe('App Dashboard Component', () => {
     // 5 + 2 + 5 = 12 U.C.
     expect(screen.getByTestId('stats-card')).toHaveTextContent('12 U.C.');
   });
+
+  test('resets board scrollLeft and scrollTop when switching from horizontal to vertical layout', () => {
+    render(<App />);
+
+    const boardContainer = document.querySelector('.board-container');
+    const scrollToSpy = vi.fn(({ left = 0, top = 0 } = {}) => {
+      boardContainer.scrollLeft = left;
+      boardContainer.scrollTop = top;
+    });
+    boardContainer.scrollTo = scrollToSpy;
+
+    // Switch to horizontal layout and simulate scrolling far to the right
+    fireEvent.click(screen.getByTestId('layout-horizontal-btn'));
+    boardContainer.scrollLeft = 1150;
+    boardContainer.scrollTop = 120;
+
+    // Switch back to vertical layout
+    fireEvent.click(screen.getByTestId('layout-vertical-btn'));
+
+    expect(boardContainer.scrollLeft).toBe(0);
+    expect(boardContainer.scrollTop).toBe(0);
+    expect(scrollToSpy).toHaveBeenLastCalledWith({ left: 0, top: 0, behavior: 'instant' });
+  });
 });

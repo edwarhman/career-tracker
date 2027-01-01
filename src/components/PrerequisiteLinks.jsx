@@ -20,8 +20,11 @@ const PrerequisiteLinks = ({
     }
 
     const containerRect = container.getBoundingClientRect();
-    const width = container.scrollWidth || containerRect.width;
-    const height = container.scrollHeight || containerRect.height;
+    // Use the layout box (client/rect), NOT scrollWidth/scrollHeight, because this
+    // <svg> itself is positioned inside `container` and would otherwise cause a
+    // self-sustaining overflow feedback loop when switching horizontal -> vertical.
+    const width = Math.ceil(containerRect.width || container.clientWidth);
+    const height = Math.ceil(containerRect.height || container.clientHeight);
 
     const cardRects = new Map();
     const cards = container.querySelectorAll('[data-subject-code]');
