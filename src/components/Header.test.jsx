@@ -132,4 +132,27 @@ describe('Header Component', () => {
     expect(button).not.toHaveTextContent(/Analizando/i);
     expect(button).toBeDisabled();
   });
+
+  test('renders theme toggle button and calls onToggleTheme on click', () => {
+    const handleToggleTheme = vi.fn();
+    render(
+      <Header
+        specialtiesList={mockSpecialties}
+        selectedSpecialty="Option 1"
+        onSpecialtyChange={() => {}}
+        totalCredits={0}
+        onExport={() => {}}
+        onImport={() => {}}
+        theme="dark"
+        onToggleTheme={handleToggleTheme}
+      />
+    );
+
+    const toggleBtn = screen.getByTestId('theme-toggle-btn');
+    expect(toggleBtn).toHaveAttribute('aria-label', 'Cambiar a tema claro');
+    expect(toggleBtn).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(toggleBtn);
+    expect(handleToggleTheme).toHaveBeenCalledTimes(1);
+  });
 });

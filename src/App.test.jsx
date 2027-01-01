@@ -192,4 +192,28 @@ describe('App Dashboard Component', () => {
       expect(screen.getByTestId('transcript-banner')).toHaveTextContent(/Kardex analizado/i);
     });
   });
+
+  test('toggles between dark and light themes and persists preference', () => {
+    render(<App />);
+
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+
+    const toggleBtn = screen.getByTestId('theme-toggle-btn');
+    fireEvent.click(toggleBtn);
+
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+    expect(localStorage.getItem('app_theme')).toBe('light');
+    expect(toggleBtn).toHaveAttribute('aria-label', 'Cambiar a tema oscuro');
+
+    fireEvent.click(toggleBtn);
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    expect(localStorage.getItem('app_theme')).toBe('dark');
+  });
+
+  test('restores light theme from localStorage on load', () => {
+    localStorage.setItem('app_theme', 'light');
+    render(<App />);
+
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+  });
 });

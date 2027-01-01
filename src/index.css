@@ -32,6 +32,7 @@ body {
   color: var(--text-main);
   min-height: 100vh;
   overflow-x: hidden;
+  transition: background 0.25s ease, color 0.25s ease;
 }
 
 /* Base Glassmorphism Class */
@@ -1135,15 +1136,15 @@ body {
 
 .board-wrapper.layout-vertical .semester-subjects {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: 0.85rem;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 0.75rem;
   overflow: visible;
   padding-right: 0;
   padding-bottom: 0;
 }
 
 .board-wrapper.layout-vertical .subject-card {
-  padding: 0.65rem 1rem;
+  padding: 0.65rem 0.85rem;
 }
 
 .board-wrapper.layout-vertical .subject-card:hover {
@@ -1168,4 +1169,375 @@ body {
   .board-wrapper.layout-vertical .board-container {
     padding: 1rem 1rem 2rem;
   }
+}
+
+/* ==========================================
+   Light Theme
+   ========================================== */
+:root[data-theme='light'] {
+  --bg-color: #f1f5f9;
+  --bg-gradient: linear-gradient(135deg, #f8fafc 0%, #eff6ff 50%, #f1f5f9 100%);
+  --text-main: #0f172a;
+  --text-muted: #475569;
+
+  --card-bg: rgba(255, 255, 255, 0.88);
+  --card-border: rgba(15, 23, 42, 0.1);
+  --glass-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+
+  --color-approved: #059669;
+  --color-available: #2563eb;
+  --color-unavailable: #94a3b8;
+}
+
+[data-theme='light'] .header {
+  background: rgba(255, 255, 255, 0.86);
+  border-bottom-color: rgba(15, 23, 42, 0.08);
+  box-shadow: 0 2px 16px rgba(15, 23, 42, 0.05);
+}
+
+[data-theme='light'] .title-area h1 {
+  background: linear-gradient(to right, #0284c7, #4f46e5);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+[data-theme='light'] .specialty-select {
+  background-color: #ffffff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  border-color: rgba(15, 23, 42, 0.16);
+  color: var(--text-main);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+[data-theme='light'] .specialty-select option {
+  background: #ffffff;
+  color: #0f172a;
+}
+
+[data-theme='light'] .specialty-select:hover,
+[data-theme='light'] .specialty-select:focus {
+  border-color: #0284c7;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+}
+
+[data-theme='light'] .transcript-upload-btn {
+  background: rgba(2, 132, 199, 0.1);
+  border-color: rgba(2, 132, 199, 0.3);
+  color: #0369a1;
+  box-shadow: 0 1px 3px rgba(2, 132, 199, 0.08);
+}
+
+[data-theme='light'] .transcript-upload-btn:hover {
+  background: rgba(2, 132, 199, 0.18);
+  border-color: #0284c7;
+  color: #0c4a6e;
+  box-shadow: 0 6px 16px rgba(2, 132, 199, 0.18);
+}
+
+[data-theme='light'] .layout-toggle {
+  background: rgba(15, 23, 42, 0.06);
+  border-color: rgba(15, 23, 42, 0.1);
+  box-shadow: none;
+}
+
+[data-theme='light'] .layout-toggle-btn {
+  color: #475569;
+}
+
+[data-theme='light'] .layout-toggle-btn:hover {
+  color: #0f172a;
+  background: rgba(15, 23, 42, 0.06);
+}
+
+[data-theme='light'] .layout-toggle-btn.active {
+  background: var(--color-available);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+}
+
+[data-theme='light'] .action-btn-mini {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(15, 23, 42, 0.12);
+  color: #475569;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+[data-theme='light'] .action-btn-mini:hover {
+  background: #ffffff;
+  border-color: var(--color-available);
+  color: var(--color-available);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.1);
+}
+
+[data-theme='light'] .stats-card {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(5, 150, 105, 0.25);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+}
+
+[data-theme='light'] .basic-cycle-group {
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.08), 0 4px 20px rgba(15, 23, 42, 0.04);
+}
+
+[data-theme='light'] .specialty-group {
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(2, 132, 199, 0.24), 0 4px 20px rgba(2, 132, 199, 0.05);
+}
+
+[data-theme='light'] .semester-header,
+[data-theme='light'] .specialty-semester .semester-header {
+  border-bottom-color: transparent;
+}
+
+[data-theme='light'] .semester-title-group h2 {
+  color: #0f172a;
+}
+
+[data-theme='light'] .specialty-semester .semester-title-group h2 {
+  color: #0284c7;
+}
+
+[data-theme='light'] .specialty-badge {
+  background: rgba(2, 132, 199, 0.12);
+  color: #0369a1;
+}
+
+[data-theme='light'] .specialty-badge.basic-cycle {
+  background: #e2e8f0;
+  color: #1e293b;
+  border: 1px solid #cbd5e1;
+}
+
+[data-theme='light'] .semester-uc {
+  background: #eef2ff;
+  color: #4338ca;
+  border: 1px solid #c7d2fe;
+  font-weight: 600;
+}
+
+[data-theme='light'] .subject-card {
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+}
+
+[data-theme='light'] .subject-card:not(.unavailable):hover {
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.12);
+}
+
+[data-theme='light'] .subject-card.approved {
+  background: #ecfdf5;
+  border-color: rgba(5, 150, 105, 0.32);
+}
+
+[data-theme='light'] .subject-card.available {
+  background: #eff6ff;
+  border-color: rgba(37, 99, 235, 0.32);
+}
+
+[data-theme='light'] .subject-card.unavailable {
+  background: #e2e8f0;
+  border-color: #cbd5e1;
+  opacity: 0.88;
+  filter: none;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+[data-theme='light'] .subject-card.unavailable::before {
+  background: #64748b;
+}
+
+[data-theme='light'] .subject-card.unavailable .subject-name {
+  color: #475569;
+}
+
+[data-theme='light'] .subject-card.unavailable .subject-uc {
+  color: #64748b;
+}
+
+[data-theme='light'] .subject-card.unavailable .subject-code {
+  background: rgba(15, 23, 42, 0.08);
+  color: #475569;
+  border-color: #cbd5e1;
+}
+
+[data-theme='light'] .subject-card.unavailable:hover {
+  opacity: 0.96;
+}
+
+[data-theme='light'] .subject-code {
+  background: #f1f5f9;
+  color: #1e293b;
+  border: 1px solid #cbd5e1;
+  font-weight: 600;
+}
+
+[data-theme='light'] .subject-uc {
+  color: #334155;
+}
+
+[data-theme='light'] .subject-name {
+  color: #0f172a;
+}
+
+[data-theme='light'] .approved .status-badge {
+  background: rgba(5, 150, 105, 0.14);
+  color: #047857;
+}
+
+[data-theme='light'] .available .status-badge {
+  background: rgba(37, 99, 235, 0.13);
+  color: #1d4ed8;
+}
+
+[data-theme='light'] .unavailable .status-badge {
+  background: rgba(185, 28, 28, 0.12);
+  color: #993333;
+}
+
+[data-theme='light'] .elective-select {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.2);
+}
+
+[data-theme='light'] .elective-select:hover {
+  background: #f8fafc;
+  border-color: rgba(2, 132, 199, 0.45);
+}
+
+[data-theme='light'] .elective-select option {
+  background: #ffffff;
+  color: #0f172a;
+}
+
+[data-theme='light'] .slider-zone.left:hover {
+  background: linear-gradient(to right, rgba(15, 23, 42, 0.05), transparent);
+}
+
+[data-theme='light'] .slider-zone.right:hover {
+  background: linear-gradient(to left, rgba(15, 23, 42, 0.05), transparent);
+}
+
+[data-theme='light'] .slider-btn-circle {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: rgba(15, 23, 42, 0.12);
+  color: #0f172a;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+}
+
+[data-theme='light'] .transcript-banner.success {
+  background: #ecfdf5;
+  border-color: rgba(5, 150, 105, 0.35);
+  color: #065f46;
+}
+
+[data-theme='light'] .transcript-banner.error {
+  background: #fef2f2;
+  border-color: rgba(220, 38, 38, 0.35);
+  color: #991b1b;
+}
+
+[data-theme='light'] .transcript-banner-close:hover {
+  background: rgba(15, 23, 42, 0.08);
+}
+
+[data-theme='light'] .modal-backdrop {
+  background: rgba(15, 23, 42, 0.45);
+}
+
+[data-theme='light'] .modal-card {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.12);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
+}
+
+[data-theme='light'] .modal-close-btn {
+  background: #f1f5f9;
+  border-color: rgba(15, 23, 42, 0.12);
+  color: #475569;
+}
+
+[data-theme='light'] .modal-close-btn:hover:not(:disabled) {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+[data-theme='light'] .modal-progress-panel {
+  background: #f0f9ff;
+  border-color: rgba(2, 132, 199, 0.28);
+}
+
+[data-theme='light'] .modal-progress-message {
+  color: #0c4a6e;
+}
+
+[data-theme='light'] .transcript-progress-percent {
+  color: #0284c7;
+}
+
+[data-theme='light'] .transcript-spinner {
+  border-color: rgba(2, 132, 199, 0.2);
+  border-top-color: #0284c7;
+}
+
+[data-theme='light'] .transcript-progress-track {
+  background: rgba(15, 23, 42, 0.1);
+}
+
+[data-theme='light'] .dropzone {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.2);
+}
+
+[data-theme='light'] .dropzone:hover,
+[data-theme='light'] .dropzone.dragging {
+  border-color: #0284c7;
+  background: #f0f9ff;
+  box-shadow: inset 0 0 0 1px rgba(2, 132, 199, 0.2);
+}
+
+[data-theme='light'] .dropzone-icon {
+  background: rgba(2, 132, 199, 0.12);
+  color: #0284c7;
+}
+
+[data-theme='light'] .dropzone-btn {
+  background: rgba(2, 132, 199, 0.1);
+  border-color: rgba(2, 132, 199, 0.35);
+  color: #0369a1;
+}
+
+[data-theme='light'] .dropzone-btn:hover {
+  background: var(--color-available);
+  border-color: var(--color-available);
+  color: #ffffff;
+}
+
+[data-theme='light'] .dropzone-error {
+  background: #fef2f2;
+  border-color: rgba(220, 38, 38, 0.3);
+  color: #b91c1c;
+}
+
+[data-theme='light'] .tooltip-content {
+  background-color: rgba(15, 23, 42, 0.95);
+  border-color: rgba(15, 23, 42, 0.2);
+  color: #f8fafc;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.2);
+}
+
+[data-theme='light'] .semester-subjects::-webkit-scrollbar-thumb,
+[data-theme='light'] .board-wrapper.layout-vertical .board-container::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 42, 0.2);
+}
+
+[data-theme='light'] .board-wrapper.layout-vertical .board-container::-webkit-scrollbar-thumb:hover {
+  background: rgba(15, 23, 42, 0.35);
+}
+
+[data-theme='light'] .board-wrapper.layout-vertical .board-container {
+  scrollbar-color: rgba(15, 23, 42, 0.22) transparent;
 }

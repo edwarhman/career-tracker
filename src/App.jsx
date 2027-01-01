@@ -23,6 +23,10 @@ function App() {
     const saved = localStorage.getItem('board_layout');
     return saved === 'horizontal' ? 'horizontal' : 'vertical';
   });
+  const [theme, setTheme] = useState(() => {
+    const saved = localStorage.getItem('app_theme');
+    return saved === 'light' ? 'light' : 'dark';
+  });
   const [isTranscriptModalOpen, setIsTranscriptModalOpen] = useState(false);
   const [transcriptProgress, setTranscriptProgress] = useState(null);
   const [transcriptModalError, setTranscriptModalError] = useState('');
@@ -163,6 +167,15 @@ function App() {
   useEffect(() => {
     localStorage.setItem('board_layout', layout);
   }, [layout]);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('app_theme', theme);
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme(prev => (prev === 'dark' ? 'light' : 'dark'));
+  };
 
   const handleElectiveChoice = (code, value) => {
     setChosenElectives(prev => ({ ...prev, [code]: value }));
@@ -373,6 +386,8 @@ function App() {
         onClear={clearData}
         layout={layout}
         onLayoutChange={setLayout}
+        theme={theme}
+        onToggleTheme={toggleTheme}
       />
 
       <TranscriptUploadModal
