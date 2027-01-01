@@ -85,7 +85,12 @@ const SubjectCard = ({
       <div className="subject-footer">
         <span className="status-badge">{statusText}</span>
         {missing && missing.length > 0 && (
-          <div className="tooltip-container" data-testid="missing-alert">
+          <div
+            className="tooltip-container"
+            tabIndex={0}
+            onClick={(e) => e.stopPropagation()}
+            data-testid="missing-alert"
+          >
             <span className="alert-icon">⚠️</span>
             <div className="tooltip-content">
               <strong>Falta para cursar:</strong>
@@ -98,7 +103,12 @@ const SubjectCard = ({
           </div>
         )}
         {isLockedApproved && (
-          <div className="tooltip-container" data-testid="locked-approved-alert">
+          <div
+            className="tooltip-container"
+            tabIndex={0}
+            onClick={(e) => e.stopPropagation()}
+            data-testid="locked-approved-alert"
+          >
             <span className="lock-icon" aria-hidden="true">🔒</span>
             <div className="tooltip-content">
               <strong>Requisito de materias aprobadas:</strong>
