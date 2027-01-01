@@ -144,6 +144,9 @@ function App() {
   const toggleSubject = (code) => {
     setApprovedSubjects(prev => {
       if (prev.includes(code)) {
+        if (getApprovedDependents(code).length > 0) {
+          return prev;
+        }
         return prev.filter(c => c !== code);
       } else {
         return [...prev, code];
@@ -335,6 +338,28 @@ function App() {
     );
   }, [selectedSpecialty]);
 
+  const getApprovedDependents = (code) => {
+    if (!isApproved(code)) return [];
+    const satisfiedCodes = new Set([code]);
+    if (chosenElectives[code]) {
+      satisfiedCodes.add(chosenElectives[code]);
+    }
+
+    const dependents = [];
+    for (const other of visibleSubjects) {
+      if (other.code === code) continue;
+      if (!isApproved(other.code)) continue;
+
+      const { reqs } = getEffectiveRequirements(other);
+      if (reqs.some(req => satisfiedCodes.has(req))) {
+        const chosenOtherCode = chosenElectives[other.code];
+        const chosenOtherObj = chosenOtherCode ? findElectiveDetails(chosenOtherCode) : null;
+        dependents.push(chosenOtherObj?.name || other.name);
+      }
+    }
+    return dependents;
+  };
+
   const prereqEdges = useMemo(() => {
     return buildPrerequisiteEdges(
       visibleSubjects,
@@ -400,6 +425,7 @@ function App() {
 
             const chosenCode = chosenElectives[subject.code];
             const chosenElectiveObj = findElectiveDetails(chosenCode, options);
+            const blockedBy = approved ? getApprovedDependents(subject.code) : [];
 
             return (
               <SubjectCard 
@@ -408,6 +434,7 @@ function App() {
                 approved={approved} 
                 available={available} 
                 missing={missing}
+                blockedBy={blockedBy}
                 chosenElectiveName={chosenElectiveObj?.name}
                 chosenElectiveCode={chosenCode}
                 chosenElectiveUc={chosenElectiveObj?.uc}

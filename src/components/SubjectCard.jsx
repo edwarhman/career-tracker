@@ -5,6 +5,7 @@ const SubjectCard = ({
   approved, 
   available, 
   missing = [], 
+  blockedBy = [],
   chosenElectiveName,
   chosenElectiveCode,
   chosenElectiveUc,
@@ -36,8 +37,10 @@ const SubjectCard = ({
     Boolean(chosenElectiveCode) &&
     !electiveOptions.some(opt => opt.code === chosenElectiveCode);
 
+  const isLockedApproved = approved && blockedBy.length > 0;
+
   const handleClick = () => {
-    if (!approved && !available) {
+    if ((!approved && !available) || isLockedApproved) {
       setIsShaking(true);
       setTimeout(() => setIsShaking(false), 400);
       return;
@@ -47,7 +50,7 @@ const SubjectCard = ({
 
   return (
     <div 
-      className={`subject-card ${statusClass} glass ${isShaking ? 'shake' : ''} ${linkHighlight ? `link-${linkHighlight}` : ''}`}
+      className={`subject-card ${statusClass} glass ${isLockedApproved ? 'locked-approved' : ''} ${isShaking ? 'shake' : ''} ${linkHighlight ? `link-${linkHighlight}` : ''}`}
       onClick={handleClick}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
@@ -89,6 +92,19 @@ const SubjectCard = ({
               <ul>
                 {missing.map((req, idx) => (
                   <li key={idx}>- {req}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        )}
+        {isLockedApproved && (
+          <div className="tooltip-container" data-testid="locked-approved-alert">
+            <span className="lock-icon" aria-hidden="true">🔒</span>
+            <div className="tooltip-content">
+              <strong>Requisito de materias aprobadas:</strong>
+              <ul>
+                {blockedBy.map((dep, idx) => (
+                  <li key={idx}>- {dep}</li>
                 ))}
               </ul>
             </div>

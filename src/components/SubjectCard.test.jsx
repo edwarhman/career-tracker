@@ -114,4 +114,27 @@ describe('SubjectCard Component', () => {
     expect(screen.getByText('Fundamentos de IA')).toBeInTheDocument();
     expect(screen.queryByText('Electiva Técnica I')).not.toBeInTheDocument();
   });
+
+  test('prevents unchecking an approved subject when it is required by other approved subjects', () => {
+    const handleClick = vi.fn();
+    render(
+      <SubjectCard
+        subject={mockSubject}
+        approved={true}
+        available={false}
+        blockedBy={['Física General II', 'Mecánica Aplicada']}
+        onClick={handleClick}
+      />
+    );
+
+    const card = screen.getByTestId('subject-card-0331');
+    expect(card).toHaveClass('locked-approved');
+    expect(screen.getByTestId('locked-approved-alert')).toBeInTheDocument();
+    expect(screen.getByText('- Física General II')).toBeInTheDocument();
+    expect(screen.getByText('- Mecánica Aplicada')).toBeInTheDocument();
+
+    fireEvent.click(card);
+    expect(handleClick).not.toHaveBeenCalled();
+    expect(card).toHaveClass('shake');
+  });
 });

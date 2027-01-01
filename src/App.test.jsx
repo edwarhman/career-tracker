@@ -343,4 +343,37 @@ describe('App Dashboard Component', () => {
     expect(potSlot).toHaveTextContent(/Tener 150 U\.C\./i);
     expect(potSlot).not.toHaveTextContent(/Máquinas Eléctricas I/i);
   });
+
+  test('blocks unchecking an approved prerequisite while its approved dependent remains checked', () => {
+    render(<App />);
+
+    const calculo1 = screen.getByTestId('subject-card-0251');
+    const calculo2 = screen.getByTestId('subject-card-0252');
+    const stats = screen.getByTestId('stats-card');
+
+    // Approve Cálculo I (5 U.C.) then Cálculo II (5 U.C.)
+    fireEvent.click(calculo1);
+    fireEvent.click(calculo2);
+    expect(calculo1).toHaveTextContent(/Aprobada/i);
+    expect(calculo2).toHaveTextContent(/Aprobada/i);
+    expect(stats).toHaveTextContent('10 U.C.');
+
+    // Attempting to uncheck Cálculo I must be blocked while Cálculo II is approved
+    fireEvent.click(calculo1);
+    expect(calculo1).toHaveTextContent(/Aprobada/i);
+    expect(calculo1).toHaveClass('locked-approved');
+    expect(calculo1).toHaveTextContent(/Cálculo II/i);
+    expect(stats).toHaveTextContent('10 U.C.');
+
+    // Unchecking Cálculo II first releases the lock on Cálculo I
+    fireEvent.click(calculo2);
+    expect(calculo2).toHaveTextContent(/Disponible/i);
+    expect(stats).toHaveTextContent('5 U.C.');
+    expect(calculo1).not.toHaveClass('locked-approved');
+
+    // Now Cálculo I can be unchecked
+    fireEvent.click(calculo1);
+    expect(calculo1).toHaveTextContent(/Disponible/i);
+    expect(stats).toHaveTextContent('0 U.C.');
+  });
 });
