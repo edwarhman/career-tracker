@@ -39,14 +39,19 @@ const Header = ({
             </select>
           </div>
           <div className="appearance-controls">
-            <div className="layout-toggle glass" role="group" aria-label="Orientación del pensum">
-              <button
-                type="button"
-                className={`layout-toggle-btn ${layout === 'horizontal' ? 'active' : ''}`}
-                onClick={() => onLayoutChange('horizontal')}
-                title="Vista horizontal (izquierda a derecha)"
-                aria-label="Vista horizontal"
-                aria-pressed={layout === 'horizontal'}
+            <button
+              type="button"
+              role="switch"
+              aria-checked={layout === 'vertical'}
+              aria-label={layout === 'vertical' ? 'Cambiar a vista horizontal' : 'Cambiar a vista vertical'}
+              title={layout === 'vertical' ? 'Vista vertical (clic para cambiar a horizontal)' : 'Vista horizontal (clic para cambiar a vertical)'}
+              className={`layout-switch glass ${layout === 'vertical' ? 'is-vertical' : 'is-horizontal'}`}
+              onClick={() => onLayoutChange(layout === 'vertical' ? 'horizontal' : 'vertical')}
+              data-testid="layout-switch"
+            >
+              <span className="layout-switch-thumb" aria-hidden="true" />
+              <span
+                className={`layout-switch-option ${layout === 'horizontal' ? 'active' : ''}`}
                 data-testid="layout-horizontal-btn"
               >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -54,14 +59,9 @@ const Header = ({
                   <rect x="10" y="3" width="5" height="18" rx="1" />
                   <rect x="17" y="3" width="4" height="18" rx="1" />
                 </svg>
-              </button>
-              <button
-                type="button"
-                className={`layout-toggle-btn ${layout === 'vertical' ? 'active' : ''}`}
-                onClick={() => onLayoutChange('vertical')}
-                title="Vista vertical (arriba a abajo)"
-                aria-label="Vista vertical"
-                aria-pressed={layout === 'vertical'}
+              </span>
+              <span
+                className={`layout-switch-option ${layout === 'vertical' ? 'active' : ''}`}
                 data-testid="layout-vertical-btn"
               >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -69,8 +69,8 @@ const Header = ({
                   <rect x="3" y="10" width="18" height="5" rx="1" />
                   <rect x="3" y="17" width="18" height="4" rx="1" />
                 </svg>
-              </button>
-            </div>
+              </span>
+            </button>
             <div className="layout-toggle theme-toggle glass" role="group" aria-label="Tema de la aplicación">
               <button
                 type="button"

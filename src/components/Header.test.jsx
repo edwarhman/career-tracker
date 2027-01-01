@@ -65,9 +65,9 @@ describe('Header Component', () => {
     expect(handleChange).toHaveBeenCalledTimes(1);
   });
 
-  test('calls onLayoutChange when switching between horizontal and vertical layouts', () => {
+  test('behaves as a toggle switch between horizontal and vertical layouts', () => {
     const handleLayoutChange = vi.fn();
-    render(
+    const { rerender } = render(
       <Header
         specialtiesList={mockSpecialties}
         selectedSpecialty="Option 1"
@@ -80,16 +80,38 @@ describe('Header Component', () => {
       />
     );
 
-    const horizontalBtn = screen.getByTestId('layout-horizontal-btn');
-    const verticalBtn = screen.getByTestId('layout-vertical-btn');
+    const layoutSwitch = screen.getByTestId('layout-switch');
+    const horizontalIcon = screen.getByTestId('layout-horizontal-btn');
+    const verticalIcon = screen.getByTestId('layout-vertical-btn');
 
-    expect(horizontalBtn).toHaveAttribute('aria-pressed', 'true');
-    expect(verticalBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(layoutSwitch).toHaveAttribute('role', 'switch');
+    expect(layoutSwitch).toHaveAttribute('aria-checked', 'false');
+    expect(layoutSwitch).toHaveClass('is-horizontal');
+    expect(horizontalIcon).toHaveClass('active');
+    expect(verticalIcon).not.toHaveClass('active');
 
-    fireEvent.click(verticalBtn);
+    // Clicking anywhere on the switch toggles horizontal -> vertical
+    fireEvent.click(layoutSwitch);
     expect(handleLayoutChange).toHaveBeenCalledWith('vertical');
 
-    fireEvent.click(horizontalBtn);
+    // Re-render in vertical mode and click again -> toggles vertical -> horizontal
+    rerender(
+      <Header
+        specialtiesList={mockSpecialties}
+        selectedSpecialty="Option 1"
+        onSpecialtyChange={() => {}}
+        totalCredits={0}
+        onExport={() => {}}
+        onImport={() => {}}
+        layout="vertical"
+        onLayoutChange={handleLayoutChange}
+      />
+    );
+    expect(layoutSwitch).toHaveAttribute('aria-checked', 'true');
+    expect(layoutSwitch).toHaveClass('is-vertical');
+    expect(verticalIcon).toHaveClass('active');
+
+    fireEvent.click(layoutSwitch);
     expect(handleLayoutChange).toHaveBeenCalledWith('horizontal');
   });
 
