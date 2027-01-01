@@ -45,7 +45,9 @@ Opciones:
   --width=<px>          Ancho del viewport (default: 1280)
   --height=<px>         Alto del viewport (default: 720)
   --countdown=<seg>     Cuenta regresiva antes de iniciar en modo visible (default: 3)
+  --speed=<factor>      Velocidad del recorrido manteniendo 60 fps nativos (ej: 0.7 o 0.65; default: 1)
   --no-captions         Oculta los subtítulos flotantes inferiores
+  --fullscreen          Abre la ventana en pantalla completa real (sin barra del navegador)
   --headless            Ejecuta sin ventana visible
   --record-webm         Graba video usando Playwright recordVideo
   --out=<dir>           Directorio de salida cuando se usa --record-webm
@@ -60,9 +62,13 @@ const APP_URL = String(flags.get('url') || 'http://127.0.0.1:5174');
 const WIDTH = Number(flags.get('width') || 1280);
 const HEIGHT = Number(flags.get('height') || 720);
 const HEADLESS = Boolean(flags.get('headless'));
+const FULLSCREEN = Boolean(flags.get('fullscreen'));
 const RECORD_WEBM = Boolean(flags.get('record-webm'));
 const SHOW_CAPTIONS = !flags.has('no-captions');
 const COUNTDOWN = flags.has('countdown') ? Number(flags.get('countdown')) : HEADLESS ? 0 : 3;
+const SPEED = Math.max(0.25, Math.min(2, Number(flags.get('speed') || 1)));
+const scaleMs = (ms) => Math.round(ms / SPEED);
+const wait = (page, ms) => page.waitForTimeout(scaleMs(ms));
 const CUSTOM_BROWSER_PATH = flags.get('browser-path') ? String(flags.get('browser-path')) : null;
 const CUSTOM_PDF_PATH = flags.get('pdf') ? path.resolve(String(flags.get('pdf'))) : null;
 const EXPORT_PDF_PATH = flags.get('export-pdf') ? path.resolve(String(flags.get('export-pdf'))) : null;
@@ -388,6 +394,22 @@ async function injectSmoothController(page, { showCaptions, disableHeavyBlur }) 
         return window.__demoScrollBy(-el.scrollTop, durationMs);
       };
 
+      window.__demoScrollToElement = (selector, durationMs = 750) => {
+        const el = document.querySelector('.board-container');
+        const target = document.querySelector(selector);
+        if (!el || !target) return Promise.resolve();
+        const elRect = el.getBoundingClientRect();
+        const targetRect = target.getBoundingClientRect();
+        const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
+        // Align the top of the target group near the top of the board viewport (with 16px margin),
+        // clamped to maxScroll so all child semesters (8, 9, 10) stay completely on screen.
+        const desiredTop = Math.min(
+          maxScroll,
+          Math.max(0, el.scrollTop + (targetRect.top - elRect.top) - 16)
+        );
+        return window.__demoScrollBy(desiredTop - el.scrollTop, durationMs);
+      };
+
       window.__demoPulse = (x, y) => {
         cursor.classList.add('clicking');
         const r = document.createElement('div');
@@ -431,7 +453,7 @@ async function moveToLocator(page, locator, { offsetX = 0, offsetY = 0, duration
   if (!box) throw new Error('Element boundingBox not found');
   const x = box.x + box.width / 2 + offsetX;
   const y = box.y + box.height / 2 + offsetY;
-  await page.evaluate(([tx, ty, d]) => window.__demoGlideTo(tx, ty, d), [x, y, duration]);
+  await page.evaluate(([tx, ty, d]) => window.__demoGlideTo(tx, ty, d), [x, y, scaleMs(duration)]);
   await page.mouse.move(x, y);
   return { x, y };
 }
@@ -440,7 +462,7 @@ async function demoClick(page, locator, opts = {}) {
   const { x, y } = await moveToLocator(page, locator, opts);
   await page.evaluate(([px, py]) => window.__demoPulse(px, py), [x, y]);
   await page.mouse.click(x, y);
-  await page.waitForTimeout(opts.afterWait ?? 380);
+  await wait(page, opts.afterWait ?? 380);
 }
 
 async function setCaption(page, text) {
@@ -448,13 +470,18 @@ async function setCaption(page, text) {
 }
 
 async function smoothScrollBy(page, deltaY, duration = 700) {
-  await page.evaluate(([dy, d]) => window.__demoScrollBy(dy, d), [deltaY, duration]);
-  await page.waitForTimeout(140);
+  await page.evaluate(([dy, d]) => window.__demoScrollBy(dy, d), [deltaY, scaleMs(duration)]);
+  await wait(page, 140);
 }
 
 async function smoothScrollToTop(page, duration = 650) {
-  await page.evaluate((d) => window.__demoScrollToTop(d), duration);
-  await page.waitForTimeout(140);
+  await page.evaluate((d) => window.__demoScrollToTop(d), scaleMs(duration));
+  await wait(page, 140);
+}
+
+async function smoothScrollToElement(page, selector, duration = 750) {
+  await page.evaluate(([sel, d]) => window.__demoScrollToElement(sel, d), [selector, scaleMs(duration)]);
+  await wait(page, 160);
 }
 
 // ---------------------------------------------------------------------------
@@ -479,13 +506,17 @@ async function run() {
     '--enable-zero-copy',
   ];
   if (!HEADLESS) {
-    launchArgs.push(`--app=${APP_URL}`);
+    if (FULLSCREEN) {
+      launchArgs.push('--start-fullscreen');
+    } else {
+      launchArgs.push(`--app=${APP_URL}`);
+    }
     if (process.env.WAYLAND_DISPLAY) {
       launchArgs.push('--ozone-platform=wayland');
     }
   }
 
-  console.log(`Iniciando demo en ${APP_URL} (${WIDTH}x${HEIGHT}, ${HEADLESS ? 'headless' : 'ventana GPU'})...`);
+  console.log(`Iniciando demo en ${APP_URL} (${WIDTH}x${HEIGHT}, speed=${SPEED}x, ${HEADLESS ? 'headless' : 'ventana GPU'})...`);
   if (executablePath) {
     console.log(`Navegador detectado: ${executablePath}`);
   }
@@ -497,11 +528,17 @@ async function run() {
   });
 
   const context = await browser.newContext({
-    viewport: { width: WIDTH, height: HEIGHT },
+    viewport: FULLSCREEN && !HEADLESS ? null : { width: WIDTH, height: HEIGHT },
     ...(RECORD_WEBM ? { recordVideo: { dir: OUT_DIR, size: { width: WIDTH, height: HEIGHT } } } : {}),
   });
 
   const page = await context.newPage();
+
+  if (FULLSCREEN && !HEADLESS) {
+    const cdp = await context.newCDPSession(page);
+    const { windowId } = await cdp.send('Browser.getWindowForTarget');
+    await cdp.send('Browser.setWindowBounds', { windowId, bounds: { windowState: 'fullscreen' } });
+  }
 
   try {
     await page.goto(APP_URL, { waitUntil: 'networkidle' });
@@ -517,110 +554,133 @@ async function run() {
       await page.evaluate((s) => window.__demoCountdown(s), COUNTDOWN);
     }
 
+    const demoStart = Date.now();
+    const markScene = (label) => {
+      const sec = ((Date.now() - demoStart) / 1000).toFixed(2);
+      console.log(`[+${sec}s] ${label}`);
+    };
+
     // 1) Hero Overview
+    markScene('1. Hero Overview');
     await setCaption(page, 'Career Tracker — Ingeniería Eléctrica UCV');
-    await page.waitForTimeout(1800);
+    await wait(page, 1800);
 
     // 2) Cascade unlocks + prerequisite lock protection
+    markScene('2. Aprobación y desbloqueo en cascada');
     await setCaption(page, 'Aprobación interactiva: desbloqueo en cascada y suma de U.C.');
     await demoClick(page, page.getByTestId('subject-card-0251'), { afterWait: 500 });
     await demoClick(page, page.getByTestId('subject-card-0331'), { afterWait: 500 });
     await demoClick(page, page.getByTestId('subject-card-0252'), { afterWait: 650 });
 
+    markScene('2b. Protección de requisitos');
     await setCaption(page, 'Protección inteligente: impide desmarcar requisitos de materias aprobadas');
     await demoClick(page, page.getByTestId('subject-card-0251'), { afterWait: 450 });
     const lockIcon = page.getByTestId('subject-card-0251').getByTestId('locked-approved-alert');
     await moveToLocator(page, lockIcon, { duration: 320 });
-    await page.waitForTimeout(1400);
+    await wait(page, 1400);
 
     // 3) Prerequisite links hover
+    markScene('3. Enlaces de prelación');
     await setCaption(page, 'Enlaces de prelación: requisitos aprobados, pendientes y materias desbloqueadas');
     await moveToLocator(page, page.getByTestId('subject-card-0252'), { duration: 420 });
-    await page.waitForTimeout(1500);
+    await wait(page, 1500);
     await moveToLocator(page, page.getByTestId('subject-card-0253'), { duration: 420 });
-    await page.waitForTimeout(1600);
+    await wait(page, 1600);
 
     // 4) Custom Elective Modal
+    markScene('4. Electiva personalizada');
     await setCaption(page, 'Electivas personalizadas: registra cualquier materia fuera del catálogo');
     const elh1Select = page.getByTestId('subject-card-ELH1').locator('select');
     await moveToLocator(page, elh1Select, { duration: 420 });
-    await page.waitForTimeout(250);
+    await wait(page, 250);
     await elh1Select.selectOption('__custom__');
     await page.waitForSelector('[data-testid="custom-elective-modal"]');
-    await page.waitForTimeout(400);
+    await wait(page, 400);
 
     const nameInput = page.getByTestId('custom-elective-name-input');
     await demoClick(page, nameInput, { duration: 320, afterWait: 150 });
-    await nameInput.type('Historia de la Ciencia', { delay: 32 });
+    await nameInput.type('Historia de la Ciencia', { delay: scaleMs(32) });
 
     const codeInput = page.getByTestId('custom-elective-code-input');
     await demoClick(page, codeInput, { duration: 280, afterWait: 120 });
-    await codeInput.type('0148', { delay: 40 });
+    await codeInput.type('0148', { delay: scaleMs(40) });
 
     const ucInput = page.getByTestId('custom-elective-uc-input');
     await demoClick(page, ucInput, { duration: 260, afterWait: 120 });
     await ucInput.fill('3');
-    await page.waitForTimeout(250);
+    await wait(page, 250);
 
     await demoClick(page, page.getByTestId('custom-elective-submit'), { duration: 320, afterWait: 450 });
     await demoClick(page, page.getByTestId('subject-card-ELH1'), { offsetY: -36, duration: 380, afterWait: 900 });
 
     // 5) Deterministic Kardex PDF Import
+    markScene('5. Subir Kardex PDF');
     await setCaption(page, 'Subir Kardex PDF: análisis 100% local y determinístico en el navegador');
     await demoClick(page, page.getByTestId('transcript-upload-btn'), { duration: 420, afterWait: 550 });
     await moveToLocator(page, page.getByTestId('transcript-dropzone'), { duration: 380 });
-    await page.waitForTimeout(450);
+    await wait(page, 450);
 
     await page.getByTestId('transcript-file-input').setInputFiles(demoPdfPath);
     await page.waitForSelector('[data-testid="transcript-banner"]', { timeout: 15000 });
-    await page.waitForTimeout(1600);
+    await wait(page, 1600);
 
     // 6) Explore populated board & prerequisite graph
+    markScene('6. Kardex cargado y tablero poblado');
     const statsText = (await page.locator('.stats-card .stat-value').textContent())?.trim();
     await setCaption(page, `Kardex cargado: 33 materias aprobadas, electivas personalizadas y ${statsText || '126 U.C.'}`);
     await smoothScrollBy(page, 460, 750);
     await moveToLocator(page, page.getByTestId('subject-card-2107'), { duration: 420 });
-    await page.waitForTimeout(1700);
+    await wait(page, 1700);
 
     await smoothScrollBy(page, 540, 750);
     await moveToLocator(page, page.getByTestId('subject-card-2315'), { duration: 420 });
-    await page.waitForTimeout(1700);
+    await wait(page, 1700);
 
-    // 7) Specialty switch
+    // 7) Specialty switch (show semesters 8, 9, 10 completely, then cycle all specialties without scrolling)
+    markScene('7. Especialidades UCV (semestres 8, 9, 10)');
     await setCaption(page, 'Especialidades UCV: Potencia, Electrónica y Control, Comunicaciones e Industrial');
-    await smoothScrollToTop(page, 700);
+    await smoothScrollToElement(page, '.specialty-group', 800);
     const specSelect = page.locator('#specialty-select');
-    await moveToLocator(page, specSelect, { duration: 420 });
-    await specSelect.selectOption('Electrónica y Control');
-    await page.waitForTimeout(450);
-    await smoothScrollBy(page, 980, 850);
-    await page.waitForTimeout(1300);
-    await smoothScrollToTop(page, 650);
+    const specPos = await moveToLocator(page, specSelect, { duration: 420 });
+    await wait(page, 900);
+
+    for (const sp of ['Electrónica y Control', 'Comunicaciones', 'Industrial']) {
+      await page.evaluate(([px, py]) => window.__demoPulse(px, py), [specPos.x, specPos.y]);
+      await specSelect.selectOption(sp);
+      await wait(page, 1500);
+    }
+
+    await page.evaluate(([px, py]) => window.__demoPulse(px, py), [specPos.x, specPos.y]);
     await specSelect.selectOption('Potencia');
-    await page.waitForTimeout(350);
+    await wait(page, 750);
+    await smoothScrollToTop(page, 700);
 
     // 8) Light Theme
+    markScene('8. Tema claro');
     await setCaption(page, 'Tema claro de alto contraste con diseño limpio');
     await demoClick(page, page.getByTestId('theme-light-btn'), { duration: 380, afterWait: 700 });
     await moveToLocator(page, page.getByTestId('subject-card-0252'), { duration: 420 });
-    await page.waitForTimeout(1400);
+    await wait(page, 1400);
     await smoothScrollBy(page, 460, 700);
     await moveToLocator(page, page.getByTestId('subject-card-2107'), { duration: 420 });
-    await page.waitForTimeout(1400);
+    await wait(page, 1400);
     await smoothScrollToTop(page, 650);
 
     // 9) Horizontal Layout + Closing
+    markScene('9. Vista horizontal');
     await setCaption(page, 'Layout alternativo horizontal con navegación por semestres');
     await demoClick(page, page.getByTestId('layout-horizontal-btn'), { duration: 380, afterWait: 750 });
     await demoClick(page, page.getByTestId('slider-right'), { duration: 380, afterWait: 650 });
     await demoClick(page, page.getByTestId('slider-right'), { duration: 300, afterWait: 950 });
 
+    markScene('10. Cierre');
     await setCaption(page, 'Listo para planificar tu carrera — Career Tracker UCV');
     await demoClick(page, page.getByTestId('layout-vertical-btn'), { duration: 380, afterWait: 550 });
     await demoClick(page, page.getByTestId('theme-dark-btn'), { duration: 340, afterWait: 700 });
-    await page.evaluate(([tx, ty]) => window.__demoGlideTo(tx, ty, 450), [WIDTH - 80, HEIGHT - 80]);
-    await page.waitForTimeout(1800);
+    await page.evaluate(([tx, ty, d]) => window.__demoGlideTo(tx, ty, d), [WIDTH - 80, HEIGHT - 80, scaleMs(450)]);
+    await wait(page, 1800);
 
+    markScene('Fin');
     console.log('Demo completado con éxito.');
   } finally {
     const video = page.video();
