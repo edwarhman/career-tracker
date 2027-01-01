@@ -10,6 +10,9 @@ const SubjectCard = ({
   chosenElectiveUc,
   onElectiveChange,
   electiveOptions,
+  linkHighlight = null,
+  onMouseEnter,
+  onMouseLeave,
   onClick 
 }) => {
   const [isShaking, setIsShaking] = useState(false);
@@ -44,8 +47,11 @@ const SubjectCard = ({
 
   return (
     <div 
-      className={`subject-card ${statusClass} glass ${isShaking ? 'shake' : ''}`}
+      className={`subject-card ${statusClass} glass ${isShaking ? 'shake' : ''} ${linkHighlight ? `link-${linkHighlight}` : ''}`}
       onClick={handleClick}
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
+      data-subject-code={subject.code}
       data-testid={`subject-card-${subject.code}`}
     >
       <div className="subject-header">

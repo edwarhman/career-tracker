@@ -155,4 +155,27 @@ describe('Header Component', () => {
     fireEvent.click(toggleBtn);
     expect(handleToggleTheme).toHaveBeenCalledTimes(1);
   });
+
+  test('renders prerequisite links toggle button and calls onToggleLinks on click', () => {
+    const handleToggleLinks = vi.fn();
+    render(
+      <Header
+        specialtiesList={mockSpecialties}
+        selectedSpecialty="Option 1"
+        onSpecialtyChange={() => {}}
+        totalCredits={0}
+        onExport={() => {}}
+        onImport={() => {}}
+        showLinks={true}
+        onToggleLinks={handleToggleLinks}
+      />
+    );
+
+    const linksBtn = screen.getByTestId('links-toggle-btn');
+    expect(linksBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(linksBtn).toHaveClass('active');
+
+    fireEvent.click(linksBtn);
+    expect(handleToggleLinks).toHaveBeenCalledTimes(1);
+  });
 });

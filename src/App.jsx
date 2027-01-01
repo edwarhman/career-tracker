@@ -4,8 +4,10 @@ import SubjectCard from './components/SubjectCard';
 import Header from './components/Header';
 import SliderButton from './components/SliderButton';
 import TranscriptUploadModal from './components/TranscriptUploadModal';
+import PrerequisiteLinks from './components/PrerequisiteLinks';
 import { extractTextFromPdfFile } from './utils/pdfExtractor';
 import { parseAndMapTranscript, findElectiveDetails } from './utils/transcriptParser';
+import { buildPrerequisiteEdges, getRelatedNodes } from './utils/prerequisiteGraph';
 
 function App() {
   const [selectedSpecialty, setSelectedSpecialty] = useState(() => {
@@ -27,12 +29,18 @@ function App() {
     const saved = localStorage.getItem('app_theme');
     return saved === 'light' ? 'light' : 'dark';
   });
+  const [showLinks, setShowLinks] = useState(() => {
+    const saved = localStorage.getItem('show_prereq_links');
+    return saved === null ? true : saved === 'true';
+  });
+  const [hoveredSubject, setHoveredSubject] = useState(null);
   const [isTranscriptModalOpen, setIsTranscriptModalOpen] = useState(false);
   const [transcriptProgress, setTranscriptProgress] = useState(null);
   const [transcriptModalError, setTranscriptModalError] = useState('');
   const [transcriptNotice, setTranscriptNotice] = useState(null);
   const isImportingTranscript = Boolean(transcriptProgress);
   const scrollRef = useRef(null);
+  const gridRef = useRef(null);
 
   // Calculate total credits
   const totalCredits = useMemo(() => {
@@ -177,6 +185,17 @@ function App() {
     setTheme(prev => (prev === 'dark' ? 'light' : 'dark'));
   };
 
+  useEffect(() => {
+    localStorage.setItem('show_prereq_links', String(showLinks));
+    if (!showLinks) {
+      setHoveredSubject(null);
+    }
+  }, [showLinks]);
+
+  const toggleLinks = () => {
+    setShowLinks(prev => !prev);
+  };
+
   const handleElectiveChoice = (code, value) => {
     setChosenElectives(prev => ({ ...prev, [code]: value }));
   };
@@ -310,6 +329,37 @@ function App() {
     });
   };
 
+  const visibleSubjects = useMemo(() => {
+    return pensum.filter(
+      subject => subject.common || subject.specialties?.[selectedSpecialty] !== undefined
+    );
+  }, [selectedSpecialty]);
+
+  const prereqEdges = useMemo(() => {
+    return buildPrerequisiteEdges(
+      visibleSubjects,
+      chosenElectives,
+      getEffectiveRequirements,
+      isApproved
+    );
+  }, [visibleSubjects, chosenElectives, approvedSubjects, selectedSpecialty]);
+
+  const relatedNodes = useMemo(() => {
+    if (!showLinks || !hoveredSubject) {
+      return getRelatedNodes(null, prereqEdges);
+    }
+    return getRelatedNodes(hoveredSubject, prereqEdges);
+  }, [showLinks, hoveredSubject, prereqEdges]);
+
+  const getLinkHighlight = (code) => {
+    if (!showLinks || !hoveredSubject) return null;
+    if (code === hoveredSubject) return 'source';
+    if (relatedNodes.prereqMetCodes.has(code)) return 'prereq-met';
+    if (relatedNodes.prereqMissingCodes.has(code)) return 'prereq-missing';
+    if (relatedNodes.dependentCodes.has(code)) return 'dependent';
+    return 'dimmed';
+  };
+
   const renderSemesterGrid = (sem) => {
     const subjects = getSubjectsForSemester(sem);
     if (subjects.length === 0) return null;
@@ -363,6 +413,9 @@ function App() {
                 chosenElectiveUc={chosenElectiveObj?.uc}
                 onElectiveChange={(val) => handleElectiveChoice(subject.code, val)}
                 electiveOptions={options && options.length > 0 ? options : null}
+                linkHighlight={getLinkHighlight(subject.code)}
+                onMouseEnter={showLinks ? () => setHoveredSubject(subject.code) : undefined}
+                onMouseLeave={showLinks ? () => setHoveredSubject(prev => (prev === subject.code ? null : prev)) : undefined}
                 onClick={toggleSubject} 
               />
             );
@@ -388,6 +441,8 @@ function App() {
         onLayoutChange={setLayout}
         theme={theme}
         onToggleTheme={toggleTheme}
+        showLinks={showLinks}
+        onToggleLinks={toggleLinks}
       />
 
       <TranscriptUploadModal
@@ -397,6 +452,25 @@ function App() {
         progress={transcriptProgress}
         externalError={transcriptModalError}
       />
+
+      {showLinks && (
+        <div className="links-legend-bar" data-testid="links-legend">
+          <div className="links-legend-inner">
+            <span className="links-legend-item">
+              <span className="legend-line prereq-met" /> Requisito aprobado
+            </span>
+            <span className="links-legend-item">
+              <span className="legend-line prereq-missing" /> Requisito pendiente
+            </span>
+            <span className="links-legend-item">
+              <span className="legend-line dependent" /> Desbloquea materia
+            </span>
+            <span className="links-legend-hint">
+              Pasa el cursor sobre una materia para resaltar sus enlaces
+            </span>
+          </div>
+        </div>
+      )}
 
       {transcriptNotice && (
         <div
@@ -427,7 +501,16 @@ function App() {
         )}
 
         <main className="board-container" ref={scrollRef}>
-          <div className="semesters-grid">
+          <div className="semesters-grid" ref={gridRef}>
+            <PrerequisiteLinks
+              containerRef={gridRef}
+              scrollContainerRef={scrollRef}
+              edges={prereqEdges}
+              layout={layout}
+              hoveredCode={showLinks ? hoveredSubject : null}
+              enabled={showLinks}
+              renderKey={`${selectedSpecialty}-${layout}-${approvedSubjects.length}-${Object.keys(chosenElectives).length}`}
+            />
             <div className="basic-cycle-group">
               {semesters.filter(s => s < 8).map(sem => renderSemesterGrid(sem))}
             </div>

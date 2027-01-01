@@ -1,3 +1,5 @@
+import fs from 'fs';
+import path from 'path';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import App from './App';
 import { expect, test, describe, beforeEach, vi } from 'vitest';
@@ -215,5 +217,84 @@ describe('App Dashboard Component', () => {
     render(<App />);
 
     expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+  });
+
+  test('toggles prerequisite links overlay and highlights connected subjects on hover', () => {
+    render(<App />);
+
+    // Links enabled by default
+    expect(screen.getByTestId('prereq-links-svg')).toBeInTheDocument();
+    expect(screen.getByTestId('links-legend')).toBeInTheDocument();
+
+    // Approve Cálculo I (0251) so Cálculo II (0252) has a met prerequisite
+    const calculo1 = screen.getByTestId('subject-card-0251');
+    const calculo2 = screen.getByTestId('subject-card-0252');
+    const calculo3 = screen.getByTestId('subject-card-0253');
+    const lengua = screen.getByTestId('subject-card-0183');
+
+    fireEvent.click(calculo1);
+
+    // Hover Cálculo II -> highlights source, met prerequisite (0251), dependent (0253), and dims unrelated (0183)
+    fireEvent.mouseEnter(calculo2);
+    expect(calculo2).toHaveClass('link-source');
+    expect(calculo1).toHaveClass('link-prereq-met');
+    expect(calculo3).toHaveClass('link-dependent');
+    expect(lengua).toHaveClass('link-dimmed');
+
+    fireEvent.mouseLeave(calculo2);
+    expect(calculo2).not.toHaveClass('link-source');
+    expect(lengua).not.toHaveClass('link-dimmed');
+
+    // Toggle links OFF
+    fireEvent.click(screen.getByTestId('links-toggle-btn'));
+    expect(screen.queryByTestId('prereq-links-svg')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('links-legend')).not.toBeInTheDocument();
+    expect(localStorage.getItem('show_prereq_links')).toBe('false');
+  });
+
+  test('dims unrelated available (blue) cards the same way as approved (green) cards on link hover', () => {
+    const cssText = fs.readFileSync(path.resolve(__dirname, 'index.css'), 'utf8');
+    const styleEl = document.createElement('style');
+    styleEl.textContent = cssText;
+    document.head.appendChild(styleEl);
+
+    try {
+      render(<App />);
+
+      // Approve 0012 (Introducción a la Ingeniería) and 0251 (Cálculo I)
+      const introIng = screen.getByTestId('subject-card-0012');
+      const calculo1 = screen.getByTestId('subject-card-0251');
+      const calculo2 = screen.getByTestId('subject-card-0252');
+      // 0441 (Química General I) has no prerequisites, so it is "available" (blue) and unrelated to Cálculo II
+      const quimica1 = screen.getByTestId('subject-card-0441');
+
+      fireEvent.click(introIng);
+      fireEvent.click(calculo1);
+
+      expect(introIng).toHaveClass('approved');
+      expect(quimica1).toHaveClass('available');
+
+      for (const theme of ['dark', 'light']) {
+        document.documentElement.setAttribute('data-theme', theme);
+
+        fireEvent.mouseEnter(calculo2);
+
+        expect(introIng).toHaveClass('link-dimmed');
+        expect(quimica1).toHaveClass('link-dimmed');
+
+        const approvedStyle = window.getComputedStyle(introIng);
+        const availableStyle = window.getComputedStyle(quimica1);
+
+        // Both unrelated approved (green) and available (blue) cards must dim equally
+        expect(availableStyle.opacity).toBe('0.34');
+        expect(availableStyle.opacity).toBe(approvedStyle.opacity);
+        // The pulse animation on .available must be disabled while dimmed so it cannot override opacity
+        expect(availableStyle.animationName).toBe('none');
+
+        fireEvent.mouseLeave(calculo2);
+      }
+    } finally {
+      styleEl.remove();
+    }
   });
 });
