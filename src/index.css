@@ -1769,6 +1769,18 @@ body {
     -webkit-touch-callout: none;
   }
 
+  .subject-card.glass,
+  .elective-select.glass {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+  }
+
+  [data-theme='light'] .subject-card.glass,
+  [data-theme='light'] .elective-select.glass {
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+  }
+
   /* Horizontal layout mobile swipe UX */
   .slider-zone {
     display: none;
