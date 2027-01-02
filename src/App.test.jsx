@@ -108,7 +108,7 @@ describe('App Dashboard Component', () => {
     expect(screen.getByTestId('slider-left')).toBeInTheDocument();
   });
 
-  test('defaults to horizontal layout on narrow screens when no preference is saved, but respects explicit saved preference', () => {
+  test('enforces horizontal layout on narrow screens regardless of saved desktop preference', () => {
     const originalMatchMedia = window.matchMedia;
     window.matchMedia = vi.fn().mockImplementation((query) => ({
       matches: query === '(max-width: 768px)',
@@ -118,13 +118,9 @@ describe('App Dashboard Component', () => {
     }));
 
     try {
-      const { unmount } = render(<App />);
-      expect(screen.getByTestId('board-wrapper')).toHaveClass('layout-horizontal');
-      unmount();
-
       localStorage.setItem('board_layout', 'vertical');
       render(<App />);
-      expect(screen.getByTestId('board-wrapper')).toHaveClass('layout-vertical');
+      expect(screen.getByTestId('board-wrapper')).toHaveClass('layout-horizontal');
     } finally {
       window.matchMedia = originalMatchMedia;
     }

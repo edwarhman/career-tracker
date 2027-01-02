@@ -194,6 +194,56 @@ describe('Header Component', () => {
     expect(handleThemeChange).toHaveBeenCalledWith('system');
   });
 
+  test('cycles theme on mobile single theme button (system -> light -> dark -> system)', () => {
+    const handleThemeChange = vi.fn();
+    const { rerender } = render(
+      <Header
+        specialtiesList={mockSpecialties}
+        selectedSpecialty="Option 1"
+        onSpecialtyChange={() => {}}
+        totalCredits={0}
+        onExport={() => {}}
+        onImport={() => {}}
+        theme="system"
+        onThemeChange={handleThemeChange}
+      />
+    );
+
+    const cycleBtn = screen.getByTestId('theme-cycle-btn');
+    fireEvent.click(cycleBtn);
+    expect(handleThemeChange).toHaveBeenLastCalledWith('light');
+
+    rerender(
+      <Header
+        specialtiesList={mockSpecialties}
+        selectedSpecialty="Option 1"
+        onSpecialtyChange={() => {}}
+        totalCredits={0}
+        onExport={() => {}}
+        onImport={() => {}}
+        theme="light"
+        onThemeChange={handleThemeChange}
+      />
+    );
+    fireEvent.click(cycleBtn);
+    expect(handleThemeChange).toHaveBeenLastCalledWith('dark');
+
+    rerender(
+      <Header
+        specialtiesList={mockSpecialties}
+        selectedSpecialty="Option 1"
+        onSpecialtyChange={() => {}}
+        totalCredits={0}
+        onExport={() => {}}
+        onImport={() => {}}
+        theme="dark"
+        onThemeChange={handleThemeChange}
+      />
+    );
+    fireEvent.click(cycleBtn);
+    expect(handleThemeChange).toHaveBeenLastCalledWith('system');
+  });
+
   test('renders prerequisite links toggle button and calls onToggleLinks on click', () => {
     const handleToggleLinks = vi.fn();
     render(

@@ -17,11 +17,11 @@ const getSystemTheme = () => {
   return 'dark';
 };
 
-const getDefaultLayout = () => {
+const isNarrowViewport = () => {
   if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-    return window.matchMedia('(max-width: 768px)').matches ? 'horizontal' : 'vertical';
+    return window.matchMedia('(max-width: 768px)').matches;
   }
-  return 'vertical';
+  return false;
 };
 
 function App() {
@@ -43,11 +43,9 @@ function App() {
   const [customElectiveSlot, setCustomElectiveSlot] = useState(null);
   const [layout, setLayout] = useState(() => {
     const saved = localStorage.getItem('board_layout');
-    if (saved === 'horizontal' || saved === 'vertical') {
-      return saved;
-    }
-    return getDefaultLayout();
+    return saved === 'horizontal' ? 'horizontal' : 'vertical';
   });
+  const [isMobileViewport, setIsMobileViewport] = useState(isNarrowViewport);
   const [theme, setTheme] = useState(() => {
     const saved = localStorage.getItem('app_theme');
     if (saved === 'light' || saved === 'dark' || saved === 'system') {
@@ -205,6 +203,26 @@ function App() {
     localStorage.setItem('custom_electives', JSON.stringify(customElectives));
   }, [customElectives]);
 
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return undefined;
+    }
+    const mediaQuery = window.matchMedia('(max-width: 768px)');
+    const handleChange = (event) => {
+      setIsMobileViewport(event.matches);
+    };
+    setIsMobileViewport(mediaQuery.matches);
+
+    if (typeof mediaQuery.addEventListener === 'function') {
+      mediaQuery.addEventListener('change', handleChange);
+      return () => mediaQuery.removeEventListener('change', handleChange);
+    }
+    mediaQuery.addListener?.(handleChange);
+    return () => mediaQuery.removeListener?.(handleChange);
+  }, []);
+
+  const effectiveLayout = isMobileViewport ? 'horizontal' : layout;
+
   const handleLayoutChange = (nextLayout) => {
     setLayout(nextLayout);
     localStorage.setItem('board_layout', nextLayout);
@@ -218,7 +236,7 @@ function App() {
     }
     el.scrollLeft = 0;
     el.scrollTop = 0;
-  }, [layout]);
+  }, [effectiveLayout]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -554,7 +572,7 @@ function App() {
         onOpenTranscriptModal={openTranscriptModal}
         isImportingTranscript={isImportingTranscript}
         onClear={clearData}
-        layout={layout}
+        layout={effectiveLayout}
         onLayoutChange={handleLayoutChange}
         theme={theme}
         resolvedTheme={resolvedTheme}
@@ -621,8 +639,8 @@ function App() {
         </div>
       )}
 
-      <div className={`board-wrapper layout-${layout}`} data-testid="board-wrapper">
-        {layout === 'horizontal' && (
+      <div className={`board-wrapper layout-${effectiveLayout}`} data-testid="board-wrapper">
+        {effectiveLayout === 'horizontal' && (
           <SliderButton direction="left" onClick={() => scrollBoard('left')} />
         )}
 
@@ -632,10 +650,10 @@ function App() {
               containerRef={gridRef}
               scrollContainerRef={scrollRef}
               edges={prereqEdges}
-              layout={layout}
+              layout={effectiveLayout}
               hoveredCode={showLinks ? hoveredSubject : null}
               enabled={showLinks}
-              renderKey={`${selectedSpecialty}-${layout}-${approvedSubjects.length}-${Object.keys(chosenElectives).length}`}
+              renderKey={`${selectedSpecialty}-${effectiveLayout}-${approvedSubjects.length}-${Object.keys(chosenElectives).length}`}
             />
             <div className="basic-cycle-group">
               {semesters.filter(s => s < 8).map(sem => renderSemesterGrid(sem))}
@@ -646,7 +664,7 @@ function App() {
           </div>
         </main>
         
-        {layout === 'horizontal' && (
+        {effectiveLayout === 'horizontal' && (
           <SliderButton direction="right" onClick={() => scrollBoard('right')} />
         )}
       </div>
