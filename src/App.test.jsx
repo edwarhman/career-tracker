@@ -547,4 +547,59 @@ describe('App Dashboard Component', () => {
     expect(boardContainer.scrollTop).toBe(0);
     expect(scrollToSpy).toHaveBeenLastCalledWith({ left: 0, top: 0, behavior: 'instant' });
   });
+
+  test('on mobile: single tap highlights prerequisite links and long press approves the subject', () => {
+    vi.useFakeTimers();
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn().mockImplementation((query) => ({
+      matches: query === '(max-width: 768px)',
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+
+    try {
+      render(<App />);
+
+      const calculo1 = screen.getByTestId('subject-card-0251');
+      const calculo2 = screen.getByTestId('subject-card-0252');
+      const lengua = screen.getByTestId('subject-card-0183');
+
+      // Single tap on Cálculo I highlights its links without approving it
+      fireEvent.pointerDown(calculo1, { button: 0, clientX: 50, clientY: 50 });
+      vi.advanceTimersByTime(100);
+      fireEvent.pointerUp(calculo1, { button: 0, clientX: 50, clientY: 50 });
+
+      expect(calculo1).toHaveClass('link-source');
+      expect(calculo2).toHaveClass('link-dependent');
+      expect(lengua).toHaveClass('link-dimmed');
+      expect(calculo1).toHaveTextContent(/Disponible/i);
+      expect(screen.getByTestId('stats-card')).toHaveTextContent('0 U.C.');
+
+      // Second tap on the same card clears the highlighted links
+      fireEvent.pointerDown(calculo1, { button: 0, clientX: 50, clientY: 50 });
+      vi.advanceTimersByTime(80);
+      fireEvent.pointerUp(calculo1, { button: 0, clientX: 50, clientY: 50 });
+      expect(calculo1).not.toHaveClass('link-source');
+
+      // Long press on Cálculo I approves it (+5 U.C.)
+      fireEvent.pointerDown(calculo1, { button: 0, clientX: 50, clientY: 50 });
+      act(() => {
+        vi.advanceTimersByTime(450);
+      });
+      fireEvent.pointerUp(calculo1, { button: 0, clientX: 50, clientY: 50 });
+
+      expect(calculo1).toHaveTextContent(/Aprobada/i);
+      expect(screen.getByTestId('stats-card')).toHaveTextContent('5 U.C.');
+
+      // Turning links mode OFF restores single-tap approval on mobile
+      fireEvent.click(screen.getByTestId('links-toggle-btn'));
+      fireEvent.click(lengua);
+      expect(lengua).toHaveTextContent(/Aprobada/i);
+      expect(screen.getByTestId('stats-card')).toHaveTextContent('7 U.C.');
+    } finally {
+      window.matchMedia = originalMatchMedia;
+      vi.useRealTimers();
+    }
+  });
 });

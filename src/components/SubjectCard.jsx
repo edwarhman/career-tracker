@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import FloatingTooltip from './FloatingTooltip';
 
 export const CUSTOM_ELECTIVE_OPTION = '__custom__';
+export const LONG_PRESS_MS = 420;
+const MOVE_CANCEL_THRESHOLD_PX = 10;
 
 const SubjectCard = ({ 
   subject, 
@@ -16,11 +18,28 @@ const SubjectCard = ({
   onRequestCustomElective,
   electiveOptions,
   linkHighlight = null,
+  isMobile = false,
+  onTapFocus,
   onMouseEnter,
   onMouseLeave,
   onClick 
 }) => {
   const [isShaking, setIsShaking] = useState(false);
+  const [isPressing, setIsPressing] = useState(false);
+  const longPressTimerRef = useRef(null);
+  const pointerStartRef = useRef(null);
+  const longPressTriggeredRef = useRef(false);
+  const pointerMovedRef = useRef(false);
+
+  const clearLongPress = () => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+    setIsPressing(false);
+  };
+
+  useEffect(() => clearLongPress, []);
 
   let statusClass = 'unavailable';
   let statusText = 'No Disponible';
@@ -43,7 +62,7 @@ const SubjectCard = ({
 
   const isLockedApproved = approved && blockedBy.length > 0;
 
-  const handleClick = () => {
+  const triggerSubjectToggle = () => {
     if ((!approved && !available) || isLockedApproved) {
       setIsShaking(true);
       setTimeout(() => setIsShaking(false), 400);
@@ -52,10 +71,81 @@ const SubjectCard = ({
     onClick(subject.code);
   };
 
+  const isInteractiveChild = (target) =>
+    Boolean(target?.closest?.('select, .tooltip-container'));
+
+  const handleClick = (e) => {
+    if (isMobile) {
+      e.stopPropagation();
+      return;
+    }
+    triggerSubjectToggle();
+  };
+
+  const handlePointerDown = (e) => {
+    if (!isMobile || e.button > 0 || isInteractiveChild(e.target)) return;
+
+    pointerStartRef.current = { x: e.clientX, y: e.clientY };
+    pointerMovedRef.current = false;
+    longPressTriggeredRef.current = false;
+    setIsPressing(true);
+
+    longPressTimerRef.current = setTimeout(() => {
+      longPressTimerRef.current = null;
+      longPressTriggeredRef.current = true;
+      setIsPressing(false);
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        navigator.vibrate(18);
+      }
+      triggerSubjectToggle();
+    }, LONG_PRESS_MS);
+  };
+
+  const handlePointerMove = (e) => {
+    if (!isMobile || !pointerStartRef.current) return;
+    const dx = e.clientX - pointerStartRef.current.x;
+    const dy = e.clientY - pointerStartRef.current.y;
+    if (Math.hypot(dx, dy) > MOVE_CANCEL_THRESHOLD_PX) {
+      pointerMovedRef.current = true;
+      clearLongPress();
+    }
+  };
+
+  const handlePointerUp = (e) => {
+    if (!isMobile || !pointerStartRef.current) return;
+    const wasMoved = pointerMovedRef.current;
+    const wasLongPress = longPressTriggeredRef.current;
+    pointerStartRef.current = null;
+    clearLongPress();
+
+    if (isInteractiveChild(e.target)) return;
+    if (!wasMoved && !wasLongPress) {
+      onTapFocus?.(subject.code);
+    }
+  };
+
+  const handlePointerCancel = () => {
+    if (!isMobile) return;
+    pointerStartRef.current = null;
+    pointerMovedRef.current = true;
+    clearLongPress();
+  };
+
+  const handleContextMenu = (e) => {
+    if (isMobile) {
+      e.preventDefault();
+    }
+  };
+
   return (
     <div 
-      className={`subject-card ${statusClass} glass ${isLockedApproved ? 'locked-approved' : ''} ${isShaking ? 'shake' : ''} ${linkHighlight ? `link-${linkHighlight}` : ''}`}
+      className={`subject-card ${statusClass} glass ${isLockedApproved ? 'locked-approved' : ''} ${isShaking ? 'shake' : ''} ${isPressing ? 'is-pressing' : ''} ${linkHighlight ? `link-${linkHighlight}` : ''}`}
       onClick={handleClick}
+      onPointerDown={isMobile ? handlePointerDown : undefined}
+      onPointerMove={isMobile ? handlePointerMove : undefined}
+      onPointerUp={isMobile ? handlePointerUp : undefined}
+      onPointerCancel={isMobile ? handlePointerCancel : undefined}
+      onContextMenu={isMobile ? handleContextMenu : undefined}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
       data-subject-code={subject.code}

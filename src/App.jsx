@@ -165,6 +165,9 @@ function App() {
   };
 
   const toggleSubject = (code) => {
+    if (isMobileViewport) {
+      setHoveredSubject(null);
+    }
     setApprovedSubjects(prev => {
       if (prev.includes(code)) {
         if (getApprovedDependents(code).length > 0) {
@@ -549,8 +552,20 @@ function App() {
                 }
                 electiveOptions={options && options.length > 0 ? options : null}
                 linkHighlight={getLinkHighlight(subject.code)}
-                onMouseEnter={showLinks ? () => setHoveredSubject(subject.code) : undefined}
-                onMouseLeave={showLinks ? () => setHoveredSubject(prev => (prev === subject.code ? null : prev)) : undefined}
+                isMobile={isMobileViewport && showLinks}
+                onTapFocus={
+                  isMobileViewport && showLinks
+                    ? (code) => setHoveredSubject(prev => (prev === code ? null : code))
+                    : undefined
+                }
+                onMouseEnter={
+                  !isMobileViewport && showLinks ? () => setHoveredSubject(subject.code) : undefined
+                }
+                onMouseLeave={
+                  !isMobileViewport && showLinks
+                    ? () => setHoveredSubject(prev => (prev === subject.code ? null : prev))
+                    : undefined
+                }
                 onClick={toggleSubject} 
               />
             );
@@ -644,7 +659,11 @@ function App() {
           <SliderButton direction="left" onClick={() => scrollBoard('left')} />
         )}
 
-        <main className="board-container" ref={scrollRef}>
+        <main
+          className="board-container"
+          ref={scrollRef}
+          onClick={isMobileViewport && hoveredSubject ? () => setHoveredSubject(null) : undefined}
+        >
           <div className="semesters-grid" ref={gridRef}>
             <PrerequisiteLinks
               containerRef={gridRef}

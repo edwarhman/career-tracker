@@ -1,6 +1,6 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import { expect, test, describe, vi } from 'vitest';
-import SubjectCard from './SubjectCard';
+import SubjectCard, { LONG_PRESS_MS } from './SubjectCard';
 
 describe('SubjectCard Component', () => {
   const mockSubject = {
@@ -167,5 +167,57 @@ describe('SubjectCard Component', () => {
     // Leaving unmounts the portal tooltip
     fireEvent.mouseLeave(lockTrigger);
     expect(screen.queryByTestId('locked-approved-alert-tooltip')).not.toBeInTheDocument();
+  });
+
+  test('on mobile: single tap shows links (onTapFocus), long press toggles subject, and swipe cancels both', () => {
+    vi.useFakeTimers();
+    const handleClick = vi.fn();
+    const handleTapFocus = vi.fn();
+
+    try {
+      render(
+        <SubjectCard
+          subject={mockSubject}
+          approved={false}
+          available={true}
+          isMobile={true}
+          onTapFocus={handleTapFocus}
+          onClick={handleClick}
+        />
+      );
+
+      const card = screen.getByTestId('subject-card-0331');
+
+      // 1) Short tap -> focuses links, does NOT approve
+      fireEvent.pointerDown(card, { button: 0, clientX: 100, clientY: 100 });
+      vi.advanceTimersByTime(120);
+      fireEvent.pointerUp(card, { button: 0, clientX: 101, clientY: 101 });
+      fireEvent.click(card);
+      expect(handleTapFocus).toHaveBeenCalledTimes(1);
+      expect(handleTapFocus).toHaveBeenCalledWith('0331');
+      expect(handleClick).not.toHaveBeenCalled();
+
+      // 2) Long press -> approves subject, does NOT trigger tap focus
+      fireEvent.pointerDown(card, { button: 0, clientX: 100, clientY: 100 });
+      expect(card).toHaveClass('is-pressing');
+      act(() => {
+        vi.advanceTimersByTime(LONG_PRESS_MS);
+      });
+      expect(handleClick).toHaveBeenCalledTimes(1);
+      expect(handleClick).toHaveBeenCalledWith('0331');
+      expect(card).not.toHaveClass('is-pressing');
+      fireEvent.pointerUp(card, { button: 0, clientX: 100, clientY: 100 });
+      expect(handleTapFocus).toHaveBeenCalledTimes(1);
+
+      // 3) Swipe / scroll gesture (>10px movement) -> cancels both tap and long press
+      fireEvent.pointerDown(card, { button: 0, clientX: 100, clientY: 100 });
+      fireEvent.pointerMove(card, { clientX: 130, clientY: 100 });
+      vi.advanceTimersByTime(LONG_PRESS_MS + 50);
+      fireEvent.pointerUp(card, { button: 0, clientX: 130, clientY: 100 });
+      expect(handleClick).toHaveBeenCalledTimes(1);
+      expect(handleTapFocus).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

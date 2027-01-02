@@ -1968,6 +1968,15 @@ body {
     -webkit-touch-callout: none;
   }
 
+  .subject-card {
+    touch-action: pan-x pan-y;
+  }
+
+  .subject-card.is-pressing {
+    transform: scale(0.975);
+    transition: transform 0.14s ease;
+  }
+
   .subject-card.glass,
   .elective-select.glass {
     backdrop-filter: none;
