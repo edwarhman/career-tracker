@@ -15,7 +15,9 @@ describe('App Dashboard Component', () => {
   });
   test('renders header and initial state correctly', () => {
     render(<App />);
-    expect(screen.getByText(/Career Tracker/i)).toBeInTheDocument();
+    expect(screen.getByText(/Ruta Pensum/i)).toBeInTheDocument();
+    expect(screen.getByTestId('brand-logo')).toHaveAttribute('src', '/logo-icon.png');
+    expect(screen.getByTestId('brand-wordmark')).toHaveAttribute('src', '/logo-wordmark.png');
     
     // El texto '0 U.C.' del header
     const statsContainer = document.querySelector('.stats-card');
@@ -232,6 +234,8 @@ describe('App Dashboard Component', () => {
       // Explicit light mode
       fireEvent.click(screen.getByTestId('theme-light-btn'));
       expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+      expect(screen.getByTestId('brand-logo')).toHaveAttribute('src', '/logo-icon-light.png');
+      expect(screen.getByTestId('brand-wordmark')).toHaveAttribute('src', '/logo-wordmark-light.png');
       expect(localStorage.getItem('app_theme')).toBe('light');
       expect(screen.getByTestId('theme-light-btn')).toHaveAttribute('aria-pressed', 'true');
 

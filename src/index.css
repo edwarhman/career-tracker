@@ -75,6 +75,27 @@ body {
   min-width: 0;
 }
 
+.brand-icon {
+  height: 50px;
+  width: auto;
+  display: block;
+  object-fit: contain;
+  flex-shrink: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.brand-wordmark {
+  height: 38px;
+  width: auto;
+  max-width: 100%;
+  display: block;
+  object-fit: contain;
+  flex-shrink: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 .brand-logo {
   width: 44px;
   height: 44px;
@@ -1632,6 +1653,16 @@ body {
     gap: 0.5rem;
   }
 
+  .brand-icon {
+    height: 36px;
+  }
+
+  .brand-wordmark {
+    height: 28px;
+    min-width: 0;
+    flex-shrink: 1;
+  }
+
   .brand-logo {
     width: 32px;
     height: 32px;
@@ -1969,6 +2000,14 @@ body {
 @media (max-width: 375px) {
   .header {
     padding: 0.5rem 0.65rem;
+  }
+
+  .brand-icon {
+    height: 32px;
+  }
+
+  .brand-wordmark {
+    height: 24px;
   }
 
   .floating-actions-bar.mobile-bar-bottom {

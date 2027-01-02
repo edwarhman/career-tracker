@@ -546,6 +546,7 @@ function App() {
         layout={layout}
         onLayoutChange={setLayout}
         theme={theme}
+        resolvedTheme={resolvedTheme}
         onThemeChange={setTheme}
         showLinks={showLinks}
         onToggleLinks={toggleLinks}

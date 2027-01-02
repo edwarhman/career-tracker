@@ -13,24 +13,32 @@ const Header = ({
   layout = 'vertical',
   onLayoutChange = () => {},
   theme = 'system',
+  resolvedTheme,
   onThemeChange = () => {},
   showLinks = true,
   onToggleLinks = () => {}
 }) => {
+  const effectiveTheme = resolvedTheme || (theme === 'light' ? 'light' : 'dark');
+  const iconSrc = effectiveTheme === 'light' ? '/logo-icon-light.png' : '/logo-icon.png';
+  const wordmarkSrc = effectiveTheme === 'light' ? '/logo-wordmark-light.png' : '/logo-wordmark.png';
+
   return (
     <header className="header glass">
       <div className="header-content">
         <div className="title-area">
+          <h1 className="sr-only">Ruta Pensum — Ingeniería Eléctrica UCV</h1>
           <img
-            src="/logo-icon.png"
-            alt="Logo Career Tracker"
-            className="brand-logo"
+            src={iconSrc}
+            alt="Logo Ruta Pensum"
+            className="brand-icon"
             data-testid="brand-logo"
           />
-          <div className="title-text">
-            <h1>Career Tracker</h1>
-            <p>Ingeniería Eléctrica - UCV</p>
-          </div>
+          <img
+            src={wordmarkSrc}
+            alt="Ruta Pensum — Planificador Académico UCV"
+            className="brand-wordmark"
+            data-testid="brand-wordmark"
+          />
         </div>
         <div className="controls-area">
           <div className="control-group">

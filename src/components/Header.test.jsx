@@ -17,10 +17,13 @@ describe('Header Component', () => {
       />
     );
     
-    expect(screen.getByText(/Career Tracker/i)).toBeInTheDocument();
+    expect(screen.getByText(/Ruta Pensum/i)).toBeInTheDocument();
     const logo = screen.getByTestId('brand-logo');
+    const wordmark = screen.getByTestId('brand-wordmark');
     expect(logo).toBeInTheDocument();
     expect(logo).toHaveAttribute('src', '/logo-icon.png');
+    expect(wordmark).toBeInTheDocument();
+    expect(wordmark).toHaveAttribute('src', '/logo-wordmark.png');
     
     const statsContainer = screen.getByTestId('stats-card');
     expect(statsContainer).toHaveTextContent('120 U.C.');
