@@ -56,7 +56,8 @@ function App() {
   const [systemTheme, setSystemTheme] = useState(getSystemTheme);
   const [showLinks, setShowLinks] = useState(() => {
     const saved = localStorage.getItem('show_prereq_links');
-    return saved === null ? true : saved === 'true';
+    if (saved !== null) return saved === 'true';
+    return !isNarrowViewport();
   });
   const [hoveredSubject, setHoveredSubject] = useState(null);
   const [isTranscriptModalOpen, setIsTranscriptModalOpen] = useState(false);
@@ -267,14 +268,17 @@ function App() {
   }, [theme, resolvedTheme]);
 
   useEffect(() => {
-    localStorage.setItem('show_prereq_links', String(showLinks));
     if (!showLinks) {
       setHoveredSubject(null);
     }
   }, [showLinks]);
 
   const toggleLinks = () => {
-    setShowLinks(prev => !prev);
+    setShowLinks(prev => {
+      const next = !prev;
+      localStorage.setItem('show_prereq_links', String(next));
+      return next;
+    });
   };
 
   const handleElectiveChoice = (code, value) => {

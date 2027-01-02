@@ -548,7 +548,7 @@ describe('App Dashboard Component', () => {
     expect(scrollToSpy).toHaveBeenLastCalledWith({ left: 0, top: 0, behavior: 'instant' });
   });
 
-  test('on mobile: single tap highlights prerequisite links and long press approves the subject', () => {
+  test('on mobile: defaults to links OFF (single-tap approval), and in links mode tap previews links while long press approves', () => {
     vi.useFakeTimers();
     const originalMatchMedia = window.matchMedia;
     window.matchMedia = vi.fn().mockImplementation((query) => ({
@@ -565,7 +565,16 @@ describe('App Dashboard Component', () => {
       const calculo2 = screen.getByTestId('subject-card-0252');
       const lengua = screen.getByTestId('subject-card-0183');
 
-      // Single tap on Cálculo I highlights its links without approving it
+      // By default on mobile, links mode is OFF -> single tap approves directly
+      expect(screen.queryByTestId('prereq-links-svg')).not.toBeInTheDocument();
+      fireEvent.click(lengua);
+      expect(lengua).toHaveTextContent(/Aprobada/i);
+      expect(screen.getByTestId('stats-card')).toHaveTextContent('2 U.C.');
+
+      // Enable links mode -> single tap highlights links without approving
+      fireEvent.click(screen.getByTestId('links-toggle-btn'));
+      expect(screen.getByTestId('prereq-links-svg')).toBeInTheDocument();
+
       fireEvent.pointerDown(calculo1, { button: 0, clientX: 50, clientY: 50 });
       vi.advanceTimersByTime(100);
       fireEvent.pointerUp(calculo1, { button: 0, clientX: 50, clientY: 50 });
@@ -574,7 +583,7 @@ describe('App Dashboard Component', () => {
       expect(calculo2).toHaveClass('link-dependent');
       expect(lengua).toHaveClass('link-dimmed');
       expect(calculo1).toHaveTextContent(/Disponible/i);
-      expect(screen.getByTestId('stats-card')).toHaveTextContent('0 U.C.');
+      expect(screen.getByTestId('stats-card')).toHaveTextContent('2 U.C.');
 
       // Second tap on the same card clears the highlighted links
       fireEvent.pointerDown(calculo1, { button: 0, clientX: 50, clientY: 50 });
@@ -582,7 +591,7 @@ describe('App Dashboard Component', () => {
       fireEvent.pointerUp(calculo1, { button: 0, clientX: 50, clientY: 50 });
       expect(calculo1).not.toHaveClass('link-source');
 
-      // Long press on Cálculo I approves it (+5 U.C.)
+      // Long press on Cálculo I approves it (+5 U.C. -> 7 U.C.)
       fireEvent.pointerDown(calculo1, { button: 0, clientX: 50, clientY: 50 });
       act(() => {
         vi.advanceTimersByTime(450);
@@ -590,12 +599,6 @@ describe('App Dashboard Component', () => {
       fireEvent.pointerUp(calculo1, { button: 0, clientX: 50, clientY: 50 });
 
       expect(calculo1).toHaveTextContent(/Aprobada/i);
-      expect(screen.getByTestId('stats-card')).toHaveTextContent('5 U.C.');
-
-      // Turning links mode OFF restores single-tap approval on mobile
-      fireEvent.click(screen.getByTestId('links-toggle-btn'));
-      fireEvent.click(lengua);
-      expect(lengua).toHaveTextContent(/Aprobada/i);
       expect(screen.getByTestId('stats-card')).toHaveTextContent('7 U.C.');
     } finally {
       window.matchMedia = originalMatchMedia;
