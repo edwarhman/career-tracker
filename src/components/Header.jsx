@@ -19,7 +19,6 @@ const Header = ({
   onToggleLinks = () => {}
 }) => {
   const effectiveTheme = resolvedTheme || (theme === 'light' ? 'light' : 'dark');
-  const iconSrc = effectiveTheme === 'light' ? '/logo-icon-light.png' : '/logo-icon.png';
   const wordmarkSrc = effectiveTheme === 'light' ? '/logo-wordmark-light.png' : '/logo-wordmark.png';
 
   const nextTheme = theme === 'system' ? 'light' : theme === 'light' ? 'dark' : 'system';
@@ -66,18 +65,12 @@ const Header = ({
     <header className="header glass">
       <div className="header-content">
         <div className="title-area">
-          <h1 className="sr-only">Ruta Pensum — Ingeniería Eléctrica UCV</h1>
-          <img
-            src={iconSrc}
-            alt="Logo Ruta Pensum"
-            className="brand-icon"
-            data-testid="brand-logo"
-          />
+          <h1 className="sr-only">Ruta Académica — Ingeniería Eléctrica UCV</h1>
           <img
             src={wordmarkSrc}
-            alt="Ruta Pensum — Planificador Académico UCV"
+            alt="Ruta Académica — Planificador Académico UCV"
             className="brand-wordmark"
-            data-testid="brand-wordmark"
+            data-testid="brand-logo"
           />
         </div>
         <div className="controls-area">
