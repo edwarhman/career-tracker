@@ -17,6 +17,13 @@ const getSystemTheme = () => {
   return 'dark';
 };
 
+const getDefaultLayout = () => {
+  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+    return window.matchMedia('(max-width: 768px)').matches ? 'horizontal' : 'vertical';
+  }
+  return 'vertical';
+};
+
 function App() {
   const [selectedSpecialty, setSelectedSpecialty] = useState(() => {
     return localStorage.getItem('selected_specialty') || specialtiesList[0];
@@ -36,7 +43,10 @@ function App() {
   const [customElectiveSlot, setCustomElectiveSlot] = useState(null);
   const [layout, setLayout] = useState(() => {
     const saved = localStorage.getItem('board_layout');
-    return saved === 'horizontal' ? 'horizontal' : 'vertical';
+    if (saved === 'horizontal' || saved === 'vertical') {
+      return saved;
+    }
+    return getDefaultLayout();
   });
   const [theme, setTheme] = useState(() => {
     const saved = localStorage.getItem('app_theme');
@@ -195,9 +205,10 @@ function App() {
     localStorage.setItem('custom_electives', JSON.stringify(customElectives));
   }, [customElectives]);
 
-  useEffect(() => {
-    localStorage.setItem('board_layout', layout);
-  }, [layout]);
+  const handleLayoutChange = (nextLayout) => {
+    setLayout(nextLayout);
+    localStorage.setItem('board_layout', nextLayout);
+  };
 
   useLayoutEffect(() => {
     const el = scrollRef.current;
@@ -544,7 +555,7 @@ function App() {
         isImportingTranscript={isImportingTranscript}
         onClear={clearData}
         layout={layout}
-        onLayoutChange={setLayout}
+        onLayoutChange={handleLayoutChange}
         theme={theme}
         resolvedTheme={resolvedTheme}
         onThemeChange={setTheme}

@@ -108,6 +108,28 @@ describe('App Dashboard Component', () => {
     expect(screen.getByTestId('slider-left')).toBeInTheDocument();
   });
 
+  test('defaults to horizontal layout on narrow screens when no preference is saved, but respects explicit saved preference', () => {
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn().mockImplementation((query) => ({
+      matches: query === '(max-width: 768px)',
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+
+    try {
+      const { unmount } = render(<App />);
+      expect(screen.getByTestId('board-wrapper')).toHaveClass('layout-horizontal');
+      unmount();
+
+      localStorage.setItem('board_layout', 'vertical');
+      render(<App />);
+      expect(screen.getByTestId('board-wrapper')).toHaveClass('layout-vertical');
+    } finally {
+      window.matchMedia = originalMatchMedia;
+    }
+  });
+
   test('uploads a transcript PDF and deterministically fills specialty, subjects, electives, and credits', async () => {
     extractTextFromPdfFile.mockResolvedValueOnce(`
       CARRERA : ELECTRICA (ELECTRONICA) CONDICION ACADEMICA: REGULAR
