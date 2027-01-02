@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Career Tracker — Automated 60fps-ready Interactive Demo Script
+ * Ruta Pensum — Automated 60fps-ready Interactive Demo Script
  *
  * Designed to run smoothly on a local desktop with GPU acceleration (e.g. Hyprland/Wayland
  * with wf-recorder / gpu-screen-recorder / OBS) or headless with Playwright video capture.
@@ -38,7 +38,7 @@ for (const arg of rawArgs) {
 
 if (flags.has('help') || flags.has('h')) {
   console.log(`
-Career Tracker — Demo Script
+Ruta Pensum — Demo Script
 
 Opciones:
   --url=<URL>           URL de la app (default: http://127.0.0.1:5174)
@@ -542,7 +542,10 @@ async function run() {
 
   try {
     await page.goto(APP_URL, { waitUntil: 'networkidle' });
-    await page.evaluate(() => localStorage.clear());
+    await page.evaluate(() => {
+      localStorage.clear();
+      localStorage.setItem('app_theme', 'dark');
+    });
     await page.reload({ waitUntil: 'networkidle' });
 
     await injectSmoothController(page, {
@@ -562,7 +565,7 @@ async function run() {
 
     // 1) Hero Overview
     markScene('1. Hero Overview');
-    await setCaption(page, 'Career Tracker — Ingeniería Eléctrica UCV');
+    await setCaption(page, 'Ruta Pensum — Ingeniería Eléctrica UCV');
     await wait(page, 1800);
 
     // 2) Cascade unlocks + prerequisite lock protection
@@ -621,7 +624,7 @@ async function run() {
     await wait(page, 450);
 
     await page.getByTestId('transcript-file-input').setInputFiles(demoPdfPath);
-    await page.waitForSelector('[data-testid="transcript-banner"]', { timeout: 15000 });
+    await page.waitForSelector('[data-testid="transcript-banner"]', { timeout: 30000 });
     await wait(page, 1600);
 
     // 6) Explore populated board & prerequisite graph
@@ -674,7 +677,7 @@ async function run() {
     await demoClick(page, page.getByTestId('slider-right'), { duration: 300, afterWait: 950 });
 
     markScene('10. Cierre');
-    await setCaption(page, 'Listo para planificar tu carrera — Career Tracker UCV');
+    await setCaption(page, 'Listo para planificar tu carrera — Ruta Pensum UCV');
     await demoClick(page, page.getByTestId('layout-vertical-btn'), { duration: 380, afterWait: 550 });
     await demoClick(page, page.getByTestId('theme-dark-btn'), { duration: 340, afterWait: 700 });
     await page.evaluate(([tx, ty, d]) => window.__demoGlideTo(tx, ty, d), [WIDTH - 80, HEIGHT - 80, scaleMs(450)]);
